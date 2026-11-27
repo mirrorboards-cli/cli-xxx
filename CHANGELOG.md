@@ -15,6 +15,10 @@ lines under its version, and the section becomes the notes of the GitHub release
   the secret flags of the local password, the YubiKey's PIN and the recovery code: the session
   of a vault, started in the background as xxx itself. Its flows are in xkeys-xxx-cli.
 - `xxx vault lock <VAULT>... | --all`: a vault's session locked now, whichever program opened it.
+- `xxx identity list [--vault <VAULT>] [-o json|name]`: the identities of this computer's vaults,
+  read without a password.
+- `xxx identity create <NAME> [--vault <VAULT>]`, with the secret flags of `vault unlock`: an
+  identity made by the vault's session, or in the locked vault opened for this change only.
 
 ### Changed
 

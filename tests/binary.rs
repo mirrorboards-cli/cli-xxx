@@ -428,3 +428,84 @@ fn a_wrong_password_leaves_the_vault_locked() {
         stderr(&output)
     );
 }
+
+#[test]
+fn an_identity_is_made_in_a_locked_vault_opened_for_the_change_only() {
+    let home = Home::new();
+    let password_file = make_real_vault(&home, "work", &["kacper"]);
+
+    let made = home.run(&[
+        "identity",
+        "create",
+        "deployer",
+        "--local-password-file",
+        password_file.to_str().unwrap(),
+        "-o",
+        "json",
+    ]);
+    let listed = home.run(&["identity", "list", "-o", "json"]);
+    let vaults = home.run(&["vault", "list", "-o", "json"]);
+
+    assert_eq!(made.status.code(), Some(0), "{}", stderr(&made));
+    let made = json_of(&made);
+    assert_eq!(made["vault"], "work");
+    assert_eq!(made["identity"], "deployer");
+    assert_eq!(made["made_by"], "this_command");
+
+    let listed = json_of(&listed);
+    let names: Vec<&str> = listed["identities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|identity| identity["name"].as_str().unwrap())
+        .collect();
+    assert!(
+        names.contains(&"kacper") && names.contains(&"deployer"),
+        "{names:?}"
+    );
+    assert!(
+        json_of(&vaults)["vaults"][0]["session"].is_null(),
+        "no session is left"
+    );
+}
+
+#[test]
+fn an_unlocked_vault_s_session_makes_the_identity() {
+    let home = Home::new();
+    let password_file = make_real_vault(&home, "work", &[]);
+    let unlocked = home.run(&[
+        "vault",
+        "unlock",
+        "work",
+        "--for",
+        "2m",
+        "--local-password-file",
+        password_file.to_str().unwrap(),
+    ]);
+    assert_eq!(unlocked.status.code(), Some(0), "{}", stderr(&unlocked));
+
+    let made = home.run(&["identity", "create", "deployer", "-o", "json"]);
+    let names = home.run(&["identity", "list", "-o", "name"]);
+    home.run(&["vault", "lock", "work"]);
+
+    assert_eq!(made.status.code(), Some(0), "{}", stderr(&made));
+    assert_eq!(json_of(&made)["made_by"], "session");
+    assert_eq!(stdout(&names), "deployer\n");
+}
+
+#[test]
+fn a_new_identity_in_one_of_two_vaults_without_a_terminal_needs_the_vault_flag() {
+    let home = Home::new();
+    make_real_vault(&home, "home", &[]);
+    make_real_vault(&home, "work", &[]);
+
+    let output = home.run(&["identity", "create", "deployer", "-o", "json"]);
+
+    let (code, message) = json_error(&output);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(code, "vault_ambiguous");
+    assert!(
+        message.contains("home, work") && message.contains("--vault"),
+        "{message}"
+    );
+}

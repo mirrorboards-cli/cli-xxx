@@ -9,6 +9,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use clap::Args;
+use xkeys_xxx_cli::opening::GivenSecret;
 use zeroize::Zeroizing;
 
 use crate::outcome::CommandError;
@@ -89,6 +90,95 @@ pub struct SlotPasswordArgs {
 impl SlotPasswordArgs {
     pub fn source(&self) -> Option<SecretSource> {
         source_of(self.slot_password_stdin, &self.slot_password_file)
+    }
+}
+
+/// The secrets that open a vault: the same flags on every command that opens a locked vault,
+/// as `xxx vault unlock` takes them.
+#[derive(Debug, Args)]
+pub struct VaultSecretArgs {
+    #[command(flatten)]
+    pub local_password: LocalPasswordArgs,
+
+    #[command(flatten)]
+    pub pin: PinArgs,
+
+    #[command(flatten)]
+    pub recovery_code: RecoveryCodeArgs,
+}
+
+/// A secret that opens a vault.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VaultSecret {
+    LocalPassword,
+    Pin,
+    RecoveryCode,
+}
+
+impl VaultSecret {
+    pub fn what(self) -> &'static str {
+        match self {
+            Self::LocalPassword => "the local password",
+            Self::Pin => "the PIN",
+            Self::RecoveryCode => "the recovery code",
+        }
+    }
+
+    /// The beginning of its two flags, e.g. `--pin` of `--pin-stdin` and `--pin-file`.
+    pub fn flag(self) -> &'static str {
+        match self {
+            Self::LocalPassword => "--local-password",
+            Self::Pin => "--pin",
+            Self::RecoveryCode => "--recovery-code",
+        }
+    }
+}
+
+impl VaultSecretArgs {
+    /// The secrets the flags give, with where each comes from.
+    pub fn given_sources(&self) -> Vec<(VaultSecret, SecretSource)> {
+        let sources = [
+            (VaultSecret::LocalPassword, self.local_password.source()),
+            (VaultSecret::Pin, self.pin.source()),
+            (VaultSecret::RecoveryCode, self.recovery_code.source()),
+        ];
+
+        sources
+            .into_iter()
+            .filter_map(|(secret, source)| source.map(|source| (secret, source)))
+            .collect()
+    }
+
+    /// Refuses more than one secret: a vault opens one way, and standard input gives one line.
+    pub fn check_one_at_most(&self) -> Result<(), CommandError> {
+        let given = self.given_sources();
+
+        if given.len() > 1 {
+            let refusal = anyhow::anyhow!(
+                "a vault opens one way: give the local password, the YubiKey's PIN or the recovery code"
+            );
+            return Err(refusal.into());
+        }
+
+        Ok(())
+    }
+
+    /// The secret a flag gives, read now; `None` when no flag gives one.
+    pub fn read_given(&self) -> Result<Option<GivenSecret>, CommandError> {
+        self.check_one_at_most()?;
+
+        let Some((secret, source)) = self.given_sources().into_iter().next() else {
+            return Ok(None);
+        };
+
+        let text = read_secret(&source, secret.what())?;
+        let given = match secret {
+            VaultSecret::LocalPassword => GivenSecret::LocalPassword(text),
+            VaultSecret::Pin => GivenSecret::Pin(text),
+            VaultSecret::RecoveryCode => GivenSecret::RecoveryCode(text),
+        };
+
+        Ok(Some(given))
     }
 }
 

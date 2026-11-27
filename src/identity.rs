@@ -25,7 +25,7 @@ pub struct ActingIdentityArgs {
     #[arg(long, value_name = "IDENTITY", help_heading = "Identity")]
     pub identity: String,
 
-    /// The vault of the identity, when its name is in more than one vault
+    /// The vault, when more than one vault on this computer could be meant
     #[arg(long, value_name = "VAULT", help_heading = "Identity")]
     pub vault: Option<String>,
 }

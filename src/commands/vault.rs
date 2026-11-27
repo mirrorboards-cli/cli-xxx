@@ -13,12 +13,12 @@ use xkeys_xxx_cli::guards::Guard;
 use xkeys_xxx_cli::lifetime::Lifetime;
 use xkeys_xxx_cli::listing::{VaultSummary, summaries};
 use xkeys_xxx_cli::lock::{Locked, lock};
-use xkeys_xxx_cli::opening::{AnswerNeeded, GivenSecret, OpenRequest, Way, open};
+use xkeys_xxx_cli::opening::{AnswerNeeded, OpenRequest, Way, open};
 use xkeys_xxx_cli::session::{Serving, SessionEnded, locked_because, serve, start_in_background};
 
 use crate::outcome::{CommandError, CommandResult, ErrorCode, Outcome};
 use crate::output::{Format, OutputArgs, print_json};
-use crate::secrets::{LocalPasswordArgs, PinArgs, RecoveryCodeArgs, SecretSource, read_secret};
+use crate::secrets::{SecretSource, VaultSecretArgs};
 use crate::terminal;
 
 pub const LIST_EXAMPLES: &str = "Examples:
@@ -364,13 +364,7 @@ pub struct UnlockArguments {
     foreground: bool,
 
     #[command(flatten)]
-    local_password: LocalPasswordArgs,
-
-    #[command(flatten)]
-    pin: PinArgs,
-
-    #[command(flatten)]
-    recovery_code: RecoveryCodeArgs,
+    secrets: VaultSecretArgs,
 
     #[command(flatten)]
     output: OutputArgs,
@@ -378,47 +372,6 @@ pub struct UnlockArguments {
     /// Run as the session a background unlock starts: open the vault, say so, leave the terminal
     #[arg(long, hide = true)]
     serve_in_background: bool,
-}
-
-impl UnlockArguments {
-    /// The secret flags given, each with the name it reads by.
-    fn given_sources(&self) -> Vec<(SecretKind, SecretSource)> {
-        let sources = [
-            (SecretKind::LocalPassword, self.local_password.source()),
-            (SecretKind::Pin, self.pin.source()),
-            (SecretKind::RecoveryCode, self.recovery_code.source()),
-        ];
-
-        sources
-            .into_iter()
-            .filter_map(|(kind, source)| source.map(|source| (kind, source)))
-            .collect()
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum SecretKind {
-    LocalPassword,
-    Pin,
-    RecoveryCode,
-}
-
-impl SecretKind {
-    fn what(self) -> &'static str {
-        match self {
-            Self::LocalPassword => "the local password",
-            Self::Pin => "the PIN",
-            Self::RecoveryCode => "the recovery code",
-        }
-    }
-
-    fn flag(self) -> &'static str {
-        match self {
-            Self::LocalPassword => "--local-password",
-            Self::Pin => "--pin",
-            Self::RecoveryCode => "--recovery-code",
-        }
-    }
 }
 
 /// One vault the command unlocked, or found unlocked.
@@ -504,7 +457,7 @@ async fn unlock(arguments: &UnlockArguments) -> CommandResult {
 
 /// Refuses flags that do not go together, before anything is asked.
 fn check_unlock_flags(arguments: &UnlockArguments) -> Result<(), CommandError> {
-    let given = arguments.given_sources();
+    let given = arguments.secrets.given_sources();
 
     let from_stdin = given
         .iter()
@@ -517,12 +470,7 @@ fn check_unlock_flags(arguments: &UnlockArguments) -> Result<(), CommandError> {
         .into());
     }
 
-    if given.len() > 1 {
-        return Err(anyhow::anyhow!(
-            "a vault opens one way: give the local password, the YubiKey's PIN or the recovery code"
-        )
-        .into());
-    }
+    arguments.secrets.check_one_at_most()?;
 
     let several_vaults = arguments.all || arguments.vaults.len() > 1;
     if !given.is_empty() && several_vaults {
@@ -558,7 +506,7 @@ fn session_arguments(vault: &str, arguments: &UnlockArguments) -> Vec<OsString> 
         words.push(with.way().flag_value().into());
     }
 
-    for (kind, source) in arguments.given_sources() {
+    for (kind, source) in arguments.secrets.given_sources() {
         match source {
             SecretSource::Stdin => {
                 words.push(format!("{}-stdin", kind.flag()).into());
@@ -616,7 +564,7 @@ async fn serve_here(vaults: &Vaults, arguments: &UnlockArguments) -> CommandResu
     chosen_vaults(vaults, &arguments.vaults, false)?;
     let home = vaults.named(name)?;
 
-    let given = read_given_secret(arguments)?;
+    let given = arguments.secrets.read_given()?;
     let lifetime = arguments.lifetime;
 
     let opened_line = match arguments.serve_in_background {
@@ -647,23 +595,8 @@ async fn serve_here(vaults: &Vaults, arguments: &UnlockArguments) -> CommandResu
     Ok(Outcome::Done)
 }
 
-fn read_given_secret(arguments: &UnlockArguments) -> Result<Option<GivenSecret>, CommandError> {
-    let Some((kind, source)) = arguments.given_sources().into_iter().next() else {
-        return Ok(None);
-    };
-
-    let secret = read_secret(&source, kind.what())?;
-    let given = match kind {
-        SecretKind::LocalPassword => GivenSecret::LocalPassword(secret),
-        SecretKind::Pin => GivenSecret::Pin(secret),
-        SecretKind::RecoveryCode => GivenSecret::RecoveryCode(secret),
-    };
-
-    Ok(Some(given))
-}
-
 /// A secret no flag gave and no terminal can ask is `answer_needed`.
-fn opening_error(error: anyhow::Error) -> CommandError {
+pub fn opening_error(error: anyhow::Error) -> CommandError {
     if let Some(needed) = error.downcast_ref::<AnswerNeeded>() {
         return CommandError::new(ErrorCode::AnswerNeeded, needed.message.clone());
     }
