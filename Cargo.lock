@@ -737,11 +737,14 @@ dependencies = [
  "cli-runtime",
  "comfy-table",
  "dialoguer",
+ "graphene-chain-mirrornet-api",
  "hex",
  "jiff",
  "libc",
  "mirrorboard-xxx-cli",
  "mirrorboards-xstacks",
+ "mirrornet-wallet-xxx-cli",
+ "mirrornet-xxx-cli",
  "reqwest",
  "self_update",
  "serde",
@@ -2729,6 +2732,46 @@ dependencies = [
  "time",
  "tokio",
  "xkeys-session",
+ "zeroize",
+]
+
+[[package]]
+name = "mirrornet-wallet-xxx-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "cli-runtime",
+ "graphene-chain-mirrornet-api",
+ "graphene-chain-mirrornet-bindings",
+ "hex",
+ "mirrornet-xxx-cli",
+ "open-graphene-fc",
+ "open-graphene-transport",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "xkeys-chain",
+ "xkeys-session",
+]
+
+[[package]]
+name = "mirrornet-xxx-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "cli-runtime",
+ "graphene-chain-mirrornet-api",
+ "graphene-chain-mirrornet-bindings",
+ "hex",
+ "mirrornet-sdk",
+ "serde_json",
+ "tokio",
+ "xgit-core",
+ "xkeys-chain",
+ "xkeys-cli",
+ "xkeys-session",
+ "xkeys-xxx-cli",
  "zeroize",
 ]
 

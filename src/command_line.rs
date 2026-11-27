@@ -9,7 +9,7 @@ use clap::{CommandFactory, Parser, Subcommand};
 
 use crate::commands::{
     billing, completion, deployment, git, identity, mirrorboard, release, sql, stack, update,
-    vault, version,
+    vault, version, wallet,
 };
 use crate::outcome::{CommandError, CommandResult, EXIT_FAILED};
 use crate::output::Format;
@@ -59,6 +59,10 @@ enum Command {
     #[command(subcommand, disable_help_subcommand = true)]
     Billing(billing::Command),
 
+    /// The methods of cli_wallet: reads of the chain, and writes signed by a vault's identity
+    #[command(subcommand, disable_help_subcommand = true)]
+    Wallet(wallet::Command),
+
     /// Releases of xxx: build, sign and publish one
     #[command(subcommand, disable_help_subcommand = true)]
     Release(release::Command),
@@ -88,6 +92,7 @@ impl Command {
             Self::Sql(command) => command.output_format(),
             Self::Stack(command) => command.output_format(),
             Self::Billing(command) => command.output_format(),
+            Self::Wallet(command) => command.output_format(),
             Self::Release(command) => command.output_format(),
             Self::Update(arguments) => arguments.output.format,
             Self::Version(arguments) => arguments.output.format,
@@ -184,6 +189,7 @@ fn run(command: &Command) -> CommandResult {
         Command::Sql(command) => sql::run(command),
         Command::Stack(command) => stack::run(command),
         Command::Billing(command) => billing::run(command),
+        Command::Wallet(command) => wallet::run(command),
         Command::Release(command) => release::run(command),
         Command::Update(arguments) => update::run(arguments),
         Command::Version(arguments) => version::run(arguments),

@@ -83,6 +83,14 @@ lines under its version, and the section becomes the notes of the GitHub release
   passphrase add`); the new identity's vault opens for the command only.
 - `xxx stack lock delete <STACK>` (in xstacks `unlock`): the lock a stopped run left on a stack's
   state, after its path is typed, or `--yes`.
+- `xxx wallet <method>`, the methods of cli_wallet with their names, arguments and order (NX-2),
+  on mirrornet-wallet-xxx-cli; `-o fields` (the default) or `-o json`. First the reads of the
+  chain (`info`, `about`, `get_account_count`, `get_object`, `get_block`, `get_global_properties`,
+  `get_dynamic_global_properties [--watch]`), of accounts (`get_account`, `get_account_id`,
+  `get_account_name`, `get_full_account`, `list_accounts`, `list_account_balances`,
+  `list_my_accounts`, `get_vesting_balances`, `get_account_storage`, `get_key_references`,
+  `is_public_key_registered`), of assets, of witnesses and committee members, and of a signed
+  transaction (`get_transaction_id`, `serialize_transaction`, `get_transaction_signers`).
 
 ### Changed
 

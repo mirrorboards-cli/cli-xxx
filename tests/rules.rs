@@ -76,6 +76,8 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     // Follows the room's log and writes the file again, not a list.
     ("xxx sql export", "watch"),
     ("xxx sql snapshot", "database"),
+    // Follows the node's subscription, block by block, not a list every five seconds.
+    ("xxx wallet get_dynamic_global_properties", "watch"),
     ("xxx billing dues show", "day"),
     ("xxx billing settlement list", "day"),
     ("xxx billing record list", "after"),
@@ -99,6 +101,11 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
 /// The formats of `-o` (NX-9); `name` only in a list.
 const SHARED_FORMATS: &[&str] = &["text", "json"];
 const LIST_FORMAT: &str = "name";
+
+/// The commands of `xxx wallet` are cli_wallet's methods (NX-2): their flags carry the names of
+/// the methods' arguments, and their result prints as `-o fields` by default (NX-9).
+const WALLET: &str = "xxx wallet ";
+const WALLET_FORMAT: &str = "fields";
 
 /// Formats of one command, accepted with it in the command map: (command, format).
 const NAMED_FORMAT_EXCEPTIONS: &[(&str, &str)] = &[
@@ -228,7 +235,8 @@ fn every_flag_is_shared_or_a_named_exception() {
 
             let shared = SHARED_FLAGS.contains(&long);
             let named_exception = NAMED_FLAG_EXCEPTIONS.contains(&(name.as_str(), long));
-            if !shared && !named_exception {
+            let an_argument_of_cli_wallet = name.starts_with(WALLET);
+            if !shared && !named_exception && !an_argument_of_cli_wallet {
                 refused.push(format!("{name}: --{long} is on no list"));
             }
         }
@@ -278,8 +286,9 @@ fn output_takes_only_the_shared_formats() {
             let shared = SHARED_FORMATS.contains(&format);
             let of_a_list = is_list && format == LIST_FORMAT;
             let named_exception = NAMED_FORMAT_EXCEPTIONS.contains(&(name.as_str(), format));
+            let of_the_wallet = name.starts_with(WALLET) && format == WALLET_FORMAT;
 
-            if !shared && !of_a_list && !named_exception {
+            if !shared && !of_a_list && !named_exception && !of_the_wallet {
                 refused.push(format!("{name}: -o {format}"));
             }
         }
@@ -288,8 +297,14 @@ fn output_takes_only_the_shared_formats() {
             .get_default_values()
             .first()
             .map(|value| value.to_string_lossy().into_owned());
-        if default.as_deref() != Some("text") {
-            refused.push(format!("{name}: -o is {default:?} by default, not text"));
+        let expected_default = match name.starts_with(WALLET) {
+            true => WALLET_FORMAT,
+            false => "text",
+        };
+        if default.as_deref() != Some(expected_default) {
+            refused.push(format!(
+                "{name}: -o is {default:?} by default, not {expected_default}"
+            ));
         }
     }
 

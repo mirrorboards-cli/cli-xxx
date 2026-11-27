@@ -12,3 +12,4 @@ pub mod stack;
 pub mod update;
 pub mod vault;
 pub mod version;
+pub mod wallet;

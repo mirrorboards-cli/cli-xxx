@@ -63,6 +63,11 @@ mirrorboard-xxx-cli = { path = "../../mirrorboards/mirrorboard-xxx-cli" }
 # destroy, env; and the engine of xstacks they run on.
 xstacks-xxx-cli = { path = "../../mirrorboards-dev/xstacks-xxx-cli" }
 mirrorboards-xstacks = { path = "../../mirrorboards-dev/dev-cli-xstacks" }
+# The wallet: the methods of cli_wallet, on the shared chain layer of mirrornet-xxx-cli and the
+# node's API.
+mirrornet-wallet-xxx-cli = { path = "../../mirrorboards-mirrornet/mirrornet-wallet-xxx-cli" }
+mirrornet-xxx-cli = { path = "../../mirrorboards-mirrornet/mirrornet-xxx-cli" }
+graphene-chain-mirrornet-api = { path = "../../mirrorboards-open-graphene/open-graphene/open-graphene-packages/rust/graphene-chain-mirrornet/graphene-chain-mirrornet-api" }
 # The vault and identity flows: what opens a vault, its session, locking, the vaults here.
 xkeys-xxx-cli = { path = "../../mirrorboards-xkeys/xkeys-xxx-cli" }
 zeroize = "1"
