@@ -1,15 +1,25 @@
-//! `xxx wallet verify_message|verify_signed_message|verify_encapsulated_message`: whether a
-//! message was signed with the memo key of the account that claims it.
+//! `xxx wallet sign_message|verify_message|verify_signed_message|verify_encapsulated_message`:
+//! a message signed with an account's memo key, and whether a message was signed with the memo
+//! key of the account that claims it. `sign_message` sends nothing.
 
 use clap::{Args, Subcommand};
+use mirrornet_wallet_xxx_cli::memos::VaultIdentity;
 use mirrornet_wallet_xxx_cli::messages::{self, MessageParts};
 use serde_json::json;
 
-use super::{ReadArgs, WalletFormat};
-use crate::outcome::CommandResult;
+use super::{IdentityArgs, ReadArgs, WalletFormat};
+use crate::outcome::{CommandResult, Outcome};
+use crate::session::session_error;
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// Sign a text with an account's memo key, held by the identity; sends nothing
+    #[command(
+        name = "sign_message",
+        after_long_help = "Examples:\n  xxx wallet sign_message ai-payer \"hello\" --identity ai-payer\n  xxx wallet sign_message ai-payer \"hello\" --identity ai-payer -o json"
+    )]
+    SignMessage(SignMessageArgs),
+
     /// Whether a message, given in its parts, was signed by the account's memo key
     #[command(
         name = "verify_message",
@@ -30,6 +40,21 @@ pub enum Command {
         after_long_help = "Examples:\n  xxx wallet verify_encapsulated_message @message.txt"
     )]
     VerifyEncapsulatedMessage(EncapsulatedMessageArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct SignMessageArgs {
+    /// The account that signs: its name or id
+    signer: String,
+
+    /// The text to sign
+    message: String,
+
+    #[command(flatten)]
+    signing: IdentityArgs,
+
+    #[command(flatten)]
+    read: ReadArgs,
 }
 
 #[derive(Debug, Args)]
@@ -75,6 +100,7 @@ pub struct EncapsulatedMessageArgs {
 impl Command {
     pub(super) fn format(&self) -> WalletFormat {
         let read = match self {
+            Self::SignMessage(arguments) => &arguments.read,
             Self::VerifyMessage(arguments) => &arguments.read,
             Self::VerifySignedMessage(arguments) => &arguments.read,
             Self::VerifyEncapsulatedMessage(arguments) => &arguments.read,
@@ -86,6 +112,7 @@ impl Command {
 
 pub(super) async fn run(command: &Command) -> CommandResult {
     match command {
+        Command::SignMessage(arguments) => sign_message(arguments).await,
         Command::VerifyMessage(arguments) => {
             let mut api = arguments.read.connect().await?;
             let parts = MessageParts {
@@ -113,4 +140,36 @@ pub(super) async fn run(command: &Command) -> CommandResult {
             arguments.read.output.print(&json!(is_valid))
         }
     }
+}
+
+/// With -o fields the message in its BEGIN/END text form, as cli_wallet prints it; with -o json
+/// the signed message as JSON.
+async fn sign_message(arguments: &SignMessageArgs) -> CommandResult {
+    let found = arguments.signing.find()?;
+    let who = VaultIdentity {
+        vault: &found.vault,
+        identity: &found.identity.label,
+    };
+    let mut api = arguments.read.connect().await?;
+
+    let sessions = arguments.signing.sessions();
+    let signed = messages::sign_message(
+        &mut api,
+        &sessions,
+        &who,
+        &arguments.signer,
+        &arguments.message,
+    )
+    .await
+    .map_err(session_error)?;
+
+    if arguments.read.output.format == WalletFormat::Json {
+        let value = serde_json::to_value(&signed).map_err(anyhow::Error::from)?;
+
+        return arguments.read.output.print(&value);
+    }
+
+    println!("{}", signed.encapsulated()?);
+
+    Ok(Outcome::Done)
 }
