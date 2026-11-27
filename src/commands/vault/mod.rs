@@ -2,10 +2,12 @@
 //! those of xkeys (`xkeys_xxx_cli`); these modules read the flags, ask only through the shared
 //! layer and show the results, one module per command.
 
+mod delete;
 mod guard;
 mod import;
 mod list;
 mod lock;
+mod sync;
 mod unlock;
 
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -19,9 +21,13 @@ use xkeys_xxx_cli::opening::AnswerNeeded;
 use crate::outcome::{CommandError, CommandResult, ErrorCode};
 use crate::output::Format;
 
+use self::delete::{DELETE_EXAMPLES, DeleteArguments, delete_vault};
 use self::import::{IMPORT_EXAMPLES, ImportArguments, import_vault};
 use self::list::{LIST_EXAMPLES, ListArguments, ListFormat, list};
 use self::lock::{LOCK_EXAMPLES, LockArguments, lock_vaults};
+use self::sync::{
+    SYNC_EXAMPLES, SyncArguments, UPDATE_EXAMPLES, UpdateArguments, sync_vault, update_vault,
+};
 use self::unlock::{UNLOCK_EXAMPLES, UnlockArguments, unlock};
 
 #[derive(Debug, Subcommand)]
@@ -37,6 +43,18 @@ pub enum Command {
     /// Bring a vault onto this computer from its .xkeys file: a backup, or the file it syncs in
     #[command(after_long_help = IMPORT_EXAMPLES)]
     Import(ImportArguments),
+
+    /// Synchronize a vault with its place now: an xkeys server or a file
+    #[command(after_long_help = SYNC_EXAMPLES)]
+    Sync(SyncArguments),
+
+    /// Change a vault: make it sync in a file from now on
+    #[command(after_long_help = UPDATE_EXAMPLES)]
+    Update(UpdateArguments),
+
+    /// Delete a vault from this computer; its synced copies stay where they are
+    #[command(after_long_help = DELETE_EXAMPLES)]
+    Delete(DeleteArguments),
 
     /// What opens a vault: list, add and remove its guards
     #[command(subcommand, disable_help_subcommand = true)]
@@ -56,6 +74,9 @@ impl Command {
             },
             Self::Unlock(arguments) => arguments.output.format,
             Self::Import(arguments) => arguments.output.format,
+            Self::Sync(arguments) => arguments.output.format,
+            Self::Update(arguments) => arguments.output.format,
+            Self::Delete(arguments) => arguments.output.format,
             Self::Guard(command) => command.output_format(),
             Self::Lock(arguments) => arguments.output.format,
         }
@@ -72,6 +93,9 @@ pub fn run(command: &Command) -> CommandResult {
         Command::List(arguments) => runtime.block_on(list(arguments)),
         Command::Unlock(arguments) => runtime.block_on(unlock(arguments)),
         Command::Import(arguments) => runtime.block_on(import_vault(arguments)),
+        Command::Sync(arguments) => runtime.block_on(sync_vault(arguments)),
+        Command::Update(arguments) => runtime.block_on(update_vault(arguments)),
+        Command::Delete(arguments) => runtime.block_on(delete_vault(arguments)),
         Command::Guard(command) => runtime.block_on(guard::run(command)),
         Command::Lock(arguments) => runtime.block_on(lock_vaults(arguments)),
     }

@@ -870,3 +870,138 @@ fn an_unlocked_vault_is_locked_for_a_change_of_its_guards_and_stays_locked() {
     assert_eq!(json_of(&removed)["locked_for_the_change"], true);
     assert!(json_of(&listed)["vaults"][0]["session"].is_null());
 }
+
+#[test]
+fn a_vault_is_made_to_sync_in_a_file_and_synchronized_locked_and_unlocked() {
+    let home = Home::new();
+    let password_file = make_real_vault(&home, "work", &["kacper"]);
+    let password_file = password_file.to_str().unwrap();
+    let folder = home.path().join("shared");
+    let folder_text = folder.to_str().unwrap();
+
+    let local_only = home.run(&[
+        "vault",
+        "sync",
+        "work",
+        "--local-password-file",
+        password_file,
+        "-o",
+        "json",
+    ]);
+    let updated = home.run(&[
+        "vault",
+        "update",
+        "work",
+        "--sync-file",
+        folder_text,
+        "--local-password-file",
+        password_file,
+        "-o",
+        "json",
+    ]);
+    let again = home.run(&[
+        "vault",
+        "update",
+        "work",
+        "--sync-file",
+        folder_text,
+        "--local-password-file",
+        password_file,
+        "-o",
+        "json",
+    ]);
+    let synced_locked = home.run(&[
+        "vault",
+        "sync",
+        "work",
+        "--local-password-file",
+        password_file,
+        "-o",
+        "json",
+    ]);
+    home.run(&[
+        "vault",
+        "unlock",
+        "work",
+        "--for",
+        "1m",
+        "--local-password-file",
+        password_file,
+    ]);
+    let synced_unlocked = home.run(&["vault", "sync", "work", "-o", "json"]);
+    let update_unlocked = home.run(&[
+        "vault",
+        "update",
+        "work",
+        "--sync-file",
+        home.path().to_str().unwrap(),
+        "-o",
+        "json",
+    ]);
+    home.run(&["vault", "lock", "work"]);
+
+    assert!(
+        json_error(&local_only).1.contains("--sync-file"),
+        "{:?}",
+        json_error(&local_only)
+    );
+
+    assert_eq!(updated.status.code(), Some(0), "{}", stderr(&updated));
+    let place = json_of(&updated)["place"].as_str().unwrap().to_owned();
+    assert!(
+        place.starts_with("file://") && place.ends_with("work.xkeys"),
+        "{place}"
+    );
+    assert!(folder.join("work.xkeys").exists());
+    assert!(
+        json_error(&again).1.contains("syncs in"),
+        "{:?}",
+        json_error(&again)
+    );
+
+    assert_eq!(
+        synced_locked.status.code(),
+        Some(0),
+        "{}",
+        stderr(&synced_locked)
+    );
+    assert_eq!(json_of(&synced_locked)["place"], place.as_str());
+    assert_eq!(
+        synced_unlocked.status.code(),
+        Some(0),
+        "{}",
+        stderr(&synced_unlocked)
+    );
+    assert!(
+        json_error(&update_unlocked)
+            .1
+            .contains("xxx vault lock work"),
+        "{:?}",
+        json_error(&update_unlocked)
+    );
+}
+
+#[test]
+fn a_vault_is_deleted_only_when_confirmed() {
+    let home = Home::new();
+    make_real_vault(&home, "work", &[]);
+
+    let unconfirmed = home.run(&["vault", "delete", "work", "-o", "json"]);
+    let still_there = home.run(&["vault", "list", "-o", "name"]);
+    let deleted = home.run(&["vault", "delete", "work", "--yes", "-o", "json"]);
+    let gone = home.run(&["vault", "list", "-o", "name"]);
+
+    let (code, message) = json_error(&unconfirmed);
+    assert_eq!(code, "answer_needed");
+    assert!(
+        message.contains("only on this computer") && message.contains("--yes"),
+        "{message}"
+    );
+    assert_eq!(stdout(&still_there), "work\n");
+
+    assert_eq!(
+        json_of(&deleted),
+        serde_json::json!({ "vault": "work", "lost_something": true })
+    );
+    assert_eq!(stdout(&gone), "");
+}

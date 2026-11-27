@@ -5,7 +5,7 @@
 use std::io::IsTerminal;
 
 use clap::Args;
-use dialoguer::{Confirm, Select};
+use dialoguer::{Confirm, Input, Select};
 
 use crate::outcome::{CommandError, ErrorCode};
 
@@ -44,6 +44,38 @@ pub fn confirm(question: &str, yes: &YesArgs) -> Result<bool, CommandError> {
         .map_err(|error| anyhow::anyhow!("cannot ask at the terminal: {error}"))?;
 
     Ok(answer)
+}
+
+/// Asks the person to type `word` to confirm `consequence`, unless `--yes` answered it: for a
+/// change that loses something, a typed name is harder to give by mistake than a yes. Without a
+/// terminal and without `--yes` it is an error that names `--yes`.
+pub fn confirm_by_typing(consequence: &str, word: &str, yes: &YesArgs) -> Result<(), CommandError> {
+    if yes.yes {
+        return Ok(());
+    }
+
+    if !is_interactive() {
+        return Err(CommandError::new(
+            ErrorCode::AnswerNeeded,
+            format!("{consequence}. There is no terminal to ask at; --yes confirms it"),
+        ));
+    }
+
+    eprintln!("{consequence}.");
+    let typed: String = Input::new()
+        .with_prompt(format!("Type {word} to confirm"))
+        .allow_empty(true)
+        .interact_text()
+        .map_err(|error| anyhow::anyhow!("cannot ask at the terminal: {error}"))?;
+
+    if typed.trim() != word {
+        return Err(CommandError::new(
+            ErrorCode::Failed,
+            format!("nothing was changed: the word typed was not {word}"),
+        ));
+    }
+
+    Ok(())
 }
 
 /// Asks to choose one of `options` and gives the index of the one chosen. `flag` answers the

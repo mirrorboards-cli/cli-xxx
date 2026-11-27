@@ -30,6 +30,12 @@ lines under its version, and the section becomes the notes of the GitHub release
   YubiKey of the vault or its recovery code, never by the local password. A new recovery code is
   shown once and kept before anything is saved (`--yes` says a script keeps it); an unlocked
   vault is locked for the change and stays locked.
+- `xxx vault sync <VAULT>`, with the secret flags of `vault unlock`: the vault synchronized with
+  its place now, also without a terminal.
+- `xxx vault update <VAULT> --sync-file <PATH>`: the vault syncs in a file from now on (in xx
+  `vault sync --to`).
+- `xxx vault delete <VAULT> [--yes]` (in xx `vault remove`): the vault deleted from this computer
+  after its name is typed, or `--yes`.
 
 ### Changed
 
