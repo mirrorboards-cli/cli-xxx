@@ -2,6 +2,7 @@
 //! those of xkeys (`xkeys_xxx_cli`); these modules read the flags, ask only through the shared
 //! layer and show the results, one module per command.
 
+mod create;
 mod delete;
 mod guard;
 mod import;
@@ -21,6 +22,7 @@ use xkeys_xxx_cli::opening::AnswerNeeded;
 use crate::outcome::{CommandError, CommandResult, ErrorCode};
 use crate::output::Format;
 
+use self::create::{CREATE_EXAMPLES, CreateArguments, create_vault};
 use self::delete::{DELETE_EXAMPLES, DeleteArguments, delete_vault};
 use self::import::{IMPORT_EXAMPLES, ImportArguments, import_vault};
 use self::list::{LIST_EXAMPLES, ListArguments, ListFormat, list};
@@ -32,6 +34,10 @@ use self::unlock::{UNLOCK_EXAMPLES, UnlockArguments, unlock};
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// Create a vault for your identities' keys
+    #[command(after_long_help = CREATE_EXAMPLES)]
+    Create(CreateArguments),
+
     /// The vaults on this computer: their guards, where they sync, their identities
     #[command(after_long_help = LIST_EXAMPLES)]
     List(ListArguments),
@@ -68,6 +74,7 @@ pub enum Command {
 impl Command {
     pub fn output_format(&self) -> Format {
         match self {
+            Self::Create(arguments) => arguments.output.format,
             Self::List(arguments) => match arguments.format {
                 ListFormat::Json => Format::Json,
                 ListFormat::Text | ListFormat::Name | ListFormat::Table => Format::Text,
@@ -90,6 +97,7 @@ pub fn run(command: &Command) -> CommandResult {
         .context("cannot start the async runtime")?;
 
     match command {
+        Command::Create(arguments) => runtime.block_on(create_vault(arguments)),
         Command::List(arguments) => runtime.block_on(list(arguments)),
         Command::Unlock(arguments) => runtime.block_on(unlock(arguments)),
         Command::Import(arguments) => runtime.block_on(import_vault(arguments)),

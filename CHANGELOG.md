@@ -36,6 +36,12 @@ lines under its version, and the section becomes the notes of the GitHub release
   `vault sync --to`).
 - `xxx vault delete <VAULT> [--yes]` (in xx `vault remove`): the vault deleted from this computer
   after its name is typed, or `--yes`.
+- `xxx vault create <NAME>` with `--sync-server --sign-in yubikey|github|google|email
+  [--email <ADDRESS>]` or `--sync-file <PATH>`, `--yubikey`, `--no-recovery-code`,
+  `--sign-in-recovery`, `--local-guard password|yubikey`, `--no-local-guard`, `--backup <DIR>`,
+  `--backup-recovery-code`, `--wizard`, and the flags of the local password and the PIN. The
+  server and XAuth come from `--network`; `--yes` says the new recovery code is kept (in xx
+  `--code-written-down`).
 
 ### Changed
 

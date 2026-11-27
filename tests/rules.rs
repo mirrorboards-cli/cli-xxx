@@ -43,6 +43,18 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     ("xxx vault import", "unlock-for"),
     ("xxx vault guard remove", "key"),
     ("xxx vault update", "sync-file"),
+    ("xxx vault create", "wizard"),
+    ("xxx vault create", "sync-server"),
+    ("xxx vault create", "sync-file"),
+    ("xxx vault create", "sign-in"),
+    ("xxx vault create", "email"),
+    ("xxx vault create", "yubikey"),
+    ("xxx vault create", "no-recovery-code"),
+    ("xxx vault create", "sign-in-recovery"),
+    ("xxx vault create", "local-guard"),
+    ("xxx vault create", "no-local-guard"),
+    ("xxx vault create", "backup"),
+    ("xxx vault create", "backup-recovery-code"),
 ];
 
 /// The formats of `-o` (NX-9); `name` only in a list.

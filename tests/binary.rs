@@ -1005,3 +1005,163 @@ fn a_vault_is_deleted_only_when_confirmed() {
     );
     assert_eq!(stdout(&gone), "");
 }
+
+#[test]
+fn a_vault_of_this_computer_is_created_and_its_code_opens_it() {
+    let home = Home::new();
+
+    let created = home.run_with_stdin(
+        &[
+            "vault",
+            "create",
+            "work",
+            "--local-password-stdin",
+            "-o",
+            "json",
+            "--yes",
+        ],
+        "a long local password\n",
+    );
+    let taken = home.run_with_stdin(
+        &[
+            "vault",
+            "create",
+            "work",
+            "--local-password-stdin",
+            "-o",
+            "json",
+            "--yes",
+        ],
+        "a long local password\n",
+    );
+    let guards = home.run(&["vault", "guard", "list", "work", "-o", "json"]);
+
+    assert_eq!(created.status.code(), Some(0), "{}", stderr(&created));
+    let created = json_of(&created);
+    assert_eq!(created["vault"], "work");
+    assert!(created["place"].is_null());
+    let code = created["recovery_code"].as_str().unwrap();
+    assert!(
+        json_error(&taken).1.contains("there is a vault work"),
+        "{:?}",
+        json_error(&taken)
+    );
+    assert_eq!(json_of(&guards)["guards"].as_array().unwrap().len(), 2);
+
+    let code_file = private_file(&home, "work.code", code);
+    let unlocked = home.run(&[
+        "vault",
+        "unlock",
+        "work",
+        "--for",
+        "1m",
+        "--with",
+        "recovery-code",
+        "--recovery-code-file",
+        code_file.to_str().unwrap(),
+    ]);
+    home.run(&["vault", "lock", "work"]);
+    assert_eq!(unlocked.status.code(), Some(0), "{}", stderr(&unlocked));
+}
+
+#[test]
+fn a_vault_is_created_in_a_file_with_a_backup_and_another_computer_imports_it() {
+    let home = Home::new();
+    let folder = home.path().join("shared");
+    let backup = home.path().join("backup");
+
+    let created = home.run(&[
+        "vault",
+        "create",
+        "ci",
+        "--sync-file",
+        folder.to_str().unwrap(),
+        "--no-local-guard",
+        "--backup",
+        backup.to_str().unwrap(),
+        "--backup-recovery-code",
+        "-o",
+        "json",
+        "--yes",
+    ]);
+    assert_eq!(created.status.code(), Some(0), "{}", stderr(&created));
+    let created = json_of(&created);
+    let code = created["recovery_code"].as_str().unwrap().to_owned();
+    assert!(created["place"].as_str().unwrap().ends_with("ci.xkeys"));
+    assert!(folder.join("ci.xkeys").exists());
+    assert!(backup.join("ci.xkeys").exists());
+
+    use std::os::unix::fs::PermissionsExt;
+    let code_file = backup.join("ci.recovery-code.txt");
+    let mode = std::fs::metadata(&code_file).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o600);
+
+    let elsewhere = Home::new();
+    let imported = elsewhere.run_with_stdin(
+        &[
+            "vault",
+            "import",
+            folder.join("ci.xkeys").to_str().unwrap(),
+            "--sync",
+            "--recovery-code-stdin",
+            "-o",
+            "json",
+        ],
+        &format!("{code}\n"),
+    );
+    assert_eq!(imported.status.code(), Some(0), "{}", stderr(&imported));
+    assert_eq!(json_of(&imported)["synced"], true);
+}
+
+#[test]
+fn what_nobody_could_answer_here_stops_creating_before_anything_is_made() {
+    let home = Home::new();
+
+    let unkept_code = home.run_with_stdin(
+        &[
+            "vault",
+            "create",
+            "work",
+            "--local-password-stdin",
+            "-o",
+            "json",
+        ],
+        "a long local password\n",
+    );
+    let no_password = home.run(&["vault", "create", "work", "-o", "json", "--yes"]);
+    let browser = home.run(&[
+        "vault",
+        "create",
+        "work",
+        "--sync-server",
+        "--sign-in",
+        "github",
+        "--no-local-guard",
+        "-o",
+        "json",
+        "--yes",
+    ]);
+    let no_sign_in = home.run(&[
+        "vault",
+        "create",
+        "work",
+        "--sync-server",
+        "-o",
+        "json",
+        "--yes",
+    ]);
+    let listed = home.run(&["vault", "list", "-o", "name"]);
+
+    assert_eq!(json_error(&unkept_code).0, "answer_needed");
+    assert!(json_error(&unkept_code).1.contains("--yes"));
+    assert_eq!(json_error(&no_password).0, "answer_needed");
+    assert!(
+        json_error(&no_password)
+            .1
+            .contains("--local-password-stdin")
+    );
+    assert_eq!(json_error(&browser).0, "answer_needed");
+    assert!(json_error(&browser).1.contains("need a terminal"));
+    assert!(json_error(&no_sign_in).1.contains("--sign-in"));
+    assert_eq!(stdout(&listed), "", "nothing was made");
+}

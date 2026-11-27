@@ -78,6 +78,29 @@ pub fn confirm_by_typing(consequence: &str, word: &str, yes: &YesArgs) -> Result
     Ok(())
 }
 
+/// Asks for a line of text at the terminal; an empty answer is `None`. Only the wizard of
+/// `vault create` asks so: every one of its answers is a flag too.
+pub fn ask_text(question: &str) -> Result<Option<String>, CommandError> {
+    if !is_interactive() {
+        return Err(CommandError::new(
+            ErrorCode::AnswerNeeded,
+            format!("{question} There is no terminal to ask at"),
+        ));
+    }
+
+    let answer: String = Input::new()
+        .with_prompt(question)
+        .allow_empty(true)
+        .interact_text()
+        .map_err(|error| anyhow::anyhow!("cannot ask at the terminal: {error}"))?;
+    let answer = answer.trim().to_owned();
+
+    match answer.is_empty() {
+        true => Ok(None),
+        false => Ok(Some(answer)),
+    }
+}
+
 /// Asks to choose one of `options` and gives the index of the one chosen. `flag` answers the
 /// question without a terminal, e.g. `--vault <VAULT>`; without a terminal the error names it.
 pub fn choose(question: &str, options: &[String], flag: &str) -> Result<usize, CommandError> {
