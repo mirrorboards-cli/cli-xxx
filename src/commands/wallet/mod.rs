@@ -14,6 +14,7 @@ mod governance;
 mod history;
 mod market;
 mod messages;
+mod rooms;
 mod transactions;
 
 use anyhow::Context;
@@ -52,6 +53,9 @@ pub enum Command {
 
     #[command(flatten)]
     Messages(messages::Command),
+
+    #[command(flatten)]
+    Rooms(rooms::Command),
 }
 
 impl Command {
@@ -65,6 +69,7 @@ impl Command {
             Self::History(command) => command.format(),
             Self::Market(command) => command.format(),
             Self::Messages(command) => command.format(),
+            Self::Rooms(command) => command.format(),
         };
 
         match format {
@@ -89,6 +94,7 @@ pub fn run(command: &Command) -> CommandResult {
         Command::History(command) => runtime.block_on(history::run(command)),
         Command::Market(command) => runtime.block_on(market::run(command)),
         Command::Messages(command) => runtime.block_on(messages::run(command)),
+        Command::Rooms(command) => runtime.block_on(rooms::run(command)),
     }
 }
 

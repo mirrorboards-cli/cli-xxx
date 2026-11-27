@@ -95,7 +95,8 @@ lines under its version, and the section becomes the notes of the GitHub release
   `get_account_history_by_operations`), markets (`get_order_book`, `get_limit_orders`,
   `get_account_limit_orders`, `get_call_orders`, `get_settle_orders`, `get_collateral_bids`,
   `get_market_history`), `get_htlc`, and the verifiers of signed messages (`verify_message`,
-  `verify_signed_message`, `verify_encapsulated_message`).
+  `verify_signed_message`, `verify_encapsulated_message`),  and the 17 reads of data rooms, content cards and fee grants (`get_data_room_by_id`, …,
+  `get_fee_grants_by_parent`, with `--limit` and `--start-id`).
 
 ### Changed
 
