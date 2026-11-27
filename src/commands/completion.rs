@@ -76,6 +76,13 @@ pub fn with_values(command: Command) -> Command {
 }
 
 fn attach_to_arg(arg: Arg) -> Arg {
+    let names_a_vault = arg
+        .get_value_names()
+        .is_some_and(|names| names.first().is_some_and(|name| name.as_str() == "VAULT"));
+    if arg.is_positional() && names_a_vault {
+        return arg.add(ArgValueCompleter::new(vaults));
+    }
+
     match arg.get_long() {
         Some("vault") => arg.add(ArgValueCompleter::new(vaults)),
         Some("identity") => arg.add(ArgValueCompleter::new(identities)),

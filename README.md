@@ -18,8 +18,8 @@ wspólnej warstwy w tym crate:
 | `session` | sesja skarbca otwarta przez dowolny program (`Client::connect_shared` z xkeys-session) |
 
 Polecenia leżą w `src/commands/`, po module na zasób. Logikę dziedzinową `xxx` bierze tylko
-z bibliotek (`xkeys-session`, `xkeys-chain`), nigdy z modułów `src/xx/` ani `src/commands/`
-innych narzędzi.
+z bibliotek (`xkeys-session`, `xkeys-chain`, `xkeys-xxx-cli` z przebiegami skarbców), nigdy
+z modułów `src/xx/` ani `src/commands/` innych narzędzi.
 
 ## Budowa i testy
 

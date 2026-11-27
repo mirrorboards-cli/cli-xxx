@@ -6,10 +6,9 @@ use xkeys_session::{Client, SessionLacksRequest, SessionNotRunning, SessionSocke
 
 use crate::outcome::{CommandError, ErrorCode};
 
-/// The commands that open and lock a vault, named in errors. They are those of `xx` until
-/// `xxx vault unlock` and `xxx vault lock` exist.
-const UNLOCK_COMMAND: &str = "xx vault unlock";
-const LOCK_COMMAND: &str = "xx vault lock";
+/// The commands that open and lock a vault, named in errors.
+const UNLOCK_COMMAND: &str = "xxx vault unlock";
+const LOCK_COMMAND: &str = "xxx vault lock";
 
 /// Connects to the running session of `vault`.
 pub async fn connect(vault: &str) -> Result<Client, CommandError> {

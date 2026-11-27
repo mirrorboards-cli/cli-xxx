@@ -3,4 +3,5 @@
 pub mod completion;
 pub mod release;
 pub mod update;
+pub mod vault;
 pub mod version;

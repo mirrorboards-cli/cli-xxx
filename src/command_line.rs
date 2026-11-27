@@ -7,7 +7,7 @@ use std::process::ExitCode;
 
 use clap::{CommandFactory, Parser, Subcommand};
 
-use crate::commands::{completion, release, update, version};
+use crate::commands::{completion, release, update, vault, version};
 use crate::outcome::{CommandError, CommandResult, EXIT_FAILED};
 use crate::output::Format;
 
@@ -24,6 +24,10 @@ struct Arguments {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Vaults: where your identities' keys are kept
+    #[command(subcommand, disable_help_subcommand = true)]
+    Vault(vault::Command),
+
     /// Releases of xxx: build, sign and publish one
     #[command(subcommand, disable_help_subcommand = true)]
     Release(release::Command),
@@ -45,6 +49,7 @@ impl Command {
     /// The format a failure of the command is shown in: its `-o`.
     fn output_format(&self) -> Format {
         match self {
+            Self::Vault(command) => command.output_format(),
             Self::Release(command) => command.output_format(),
             Self::Update(arguments) => arguments.output.format,
             Self::Version(arguments) => arguments.output.format,
@@ -60,6 +65,9 @@ pub fn command_tree() -> clap::Command {
 
 pub fn main() -> ExitCode {
     restore_default_sigpipe();
+
+    // Sessions this program starts report it by this version (`status`).
+    xkeys_xxx_cli::session::register_program_version(env!("CARGO_PKG_VERSION"));
 
     // A Tab in the shell runs xxx with COMPLETE set: it answers with candidates and exits here.
     clap_complete::CompleteEnv::with_factory(|| completion::with_values(command_tree())).complete();
@@ -92,6 +100,7 @@ fn restore_default_sigpipe() {
 
 fn run(command: &Command) -> CommandResult {
     match command {
+        Command::Vault(command) => vault::run(command),
         Command::Release(command) => release::run(command),
         Command::Update(arguments) => update::run(arguments),
         Command::Version(arguments) => version::run(arguments),

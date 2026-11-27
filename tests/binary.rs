@@ -312,3 +312,119 @@ fn completion_prints_a_script_that_asks_xxx() {
         stdout(&output)
     );
 }
+
+/// A real vault `name` in `home`, opened by the local password written to a file only its owner
+/// may read; gives back that file.
+fn make_real_vault(home: &Home, name: &str, identities: &[&str]) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+
+    let vaults_root = home.path().join(".config/xkeys/vaults");
+    xkeys_xxx_cli::testing::make_vault(&vaults_root, name, "a long local password", identities)
+        .unwrap();
+
+    let password_file = home.path().join(format!("{name}.password"));
+    std::fs::write(&password_file, "a long local password\n").unwrap();
+    std::fs::set_permissions(&password_file, std::fs::Permissions::from_mode(0o600)).unwrap();
+
+    password_file
+}
+
+fn json_of(output: &Output) -> serde_json::Value {
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn a_vault_is_unlocked_listed_and_locked() {
+    let home = Home::new();
+    let password_file = make_real_vault(&home, "work", &["kacper"]);
+    let password_file = password_file.to_str().unwrap();
+
+    let unlocked = home.run(&[
+        "vault",
+        "unlock",
+        "work",
+        "--for",
+        "2m",
+        "--local-password-file",
+        password_file,
+    ]);
+    let again = home.run(&["vault", "unlock", "work"]);
+    let listed = home.run(&["vault", "list", "-o", "json"]);
+    let names = home.run(&["vault", "list", "-o", "name"]);
+    let locked = home.run(&["vault", "lock", "work", "-o", "json"]);
+    let after = home.run(&["vault", "list", "-o", "json"]);
+
+    assert_eq!(unlocked.status.code(), Some(0), "{}", stderr(&unlocked));
+    assert_eq!(
+        stdout(&unlocked),
+        "work: unlocked for 2m; xxx vault lock work locks it now\n"
+    );
+    assert!(
+        stdout(&again).starts_with("work: unlocked already"),
+        "{}",
+        stdout(&again)
+    );
+
+    let vault = &json_of(&listed)["vaults"][0];
+    assert_eq!(vault["name"], "work");
+    assert!(vault["session"]["locks_at"].is_u64(), "{vault}");
+    assert_eq!(vault["local_guards"], serde_json::json!(["local-password"]));
+    assert_eq!(
+        vault["portable_guards"],
+        serde_json::json!(["recovery-code"])
+    );
+    assert_eq!(vault["identities"][0]["name"], "kacper");
+    assert_eq!(stdout(&names), "work\n");
+
+    assert_eq!(
+        json_of(&locked),
+        serde_json::json!({
+            "vaults": [{ "vault": "work", "was_unlocked": true }],
+        })
+    );
+    assert!(json_of(&after)["vaults"][0]["session"].is_null());
+}
+
+#[test]
+fn a_vault_without_a_terminal_and_without_a_secret_names_the_flags_and_stays_locked() {
+    let home = Home::new();
+    make_real_vault(&home, "work", &[]);
+
+    let output = home.run(&["vault", "unlock", "work", "--with", "local"]);
+    let listed = home.run(&["vault", "list", "-o", "json"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("--local-password-stdin"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(
+        stderr(&output).contains("work stayed locked"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(json_of(&listed)["vaults"][0]["session"].is_null());
+}
+
+#[test]
+fn a_wrong_password_leaves_the_vault_locked() {
+    let home = Home::new();
+    let password_file = make_real_vault(&home, "work", &[]);
+    std::fs::write(&password_file, "another password\n").unwrap();
+
+    let output = home.run(&[
+        "vault",
+        "unlock",
+        "work",
+        "--local-password-file",
+        password_file.to_str().unwrap(),
+    ]);
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("does not open work"),
+        "{}",
+        stderr(&output)
+    );
+}

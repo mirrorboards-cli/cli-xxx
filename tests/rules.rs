@@ -27,15 +27,24 @@ const SHARED_FLAGS: &[&str] = &[
 ];
 
 /// Flags of one command, accepted with it in the command map: (command, flag).
-const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] =
-    &[("xxx release publish", "draft"), ("xxx update", "check")];
+const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
+    ("xxx release publish", "draft"),
+    ("xxx update", "check"),
+    ("xxx vault unlock", "all"),
+    ("xxx vault unlock", "for"),
+    ("xxx vault unlock", "with"),
+    ("xxx vault unlock", "foreground"),
+    // Hidden: the session a background unlock starts is this program run again.
+    ("xxx vault unlock", "serve-in-background"),
+    ("xxx vault lock", "all"),
+];
 
 /// The formats of `-o` (NX-9); `name` only in a list.
 const SHARED_FORMATS: &[&str] = &["text", "json"];
 const LIST_FORMAT: &str = "name";
 
 /// Formats of one command, accepted with it in the command map: (command, format).
-const NAMED_FORMAT_EXCEPTIONS: &[(&str, &str)] = &[];
+const NAMED_FORMAT_EXCEPTIONS: &[(&str, &str)] = &[("xxx vault list", "table")];
 
 /// A command with its full name, e.g. `xxx release publish`.
 struct Named<'a> {

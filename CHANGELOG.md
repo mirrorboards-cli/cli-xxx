@@ -7,6 +7,19 @@ lines under its version, and the section becomes the notes of the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- `xxx vault list [-o json|name|table]`: the vaults on this computer, their guards, where they
+  sync and their identities, read without a password and without a server.
+- `xxx vault unlock <VAULT>... | --all [--for <DURATION>] [--with <WAY>] [--foreground]`, with
+  the secret flags of the local password, the YubiKey's PIN and the recovery code: the session
+  of a vault, started in the background as xxx itself. Its flows are in xkeys-xxx-cli.
+- `xxx vault lock <VAULT>... | --all`: a vault's session locked now, whichever program opened it.
+
+### Changed
+
+- A locked vault and an outdated session now name `xxx vault unlock` and `xxx vault lock`.
+
 ## [0.1.0] - 2026-11-27
 
 The first release of xxx, the new x that replaces x and xx: its shared layer and the commands
