@@ -51,7 +51,6 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     ("xxx deployment refuse", "settle-unknown"),
     ("xxx deployment withdraw", "approved"),
     ("xxx mirrorboard deploy", "stack"),
-    ("xxx mirrorboard passphrase add", "stack"),
     ("xxx mirrorboard deploy", "xsystem"),
     ("xxx mirrorboard deploy", "github"),
     ("xxx mirrorboard deploy", "only-when-signed"),
