@@ -1236,3 +1236,37 @@ fn started_as_the_provider_xxx_serves_it_and_prints_its_port_first() {
         .expect("the first line is the port");
     assert!(port > 0);
 }
+
+#[test]
+fn billing_refuses_what_does_not_go_together_before_reaching_anything() {
+    let home = Home::new();
+
+    let two_parts = home.run(&["billing", "record", "list", "--tail", "3", "--all"]);
+    let secret_without_identity = home.run(&[
+        "billing",
+        "usage",
+        "show",
+        "--local-password-stdin",
+        "-o",
+        "json",
+    ]);
+    let unknown_network = home.run(&[
+        "billing",
+        "dues",
+        "show",
+        "--network",
+        "testnet",
+        "-o",
+        "json",
+    ]);
+    let wrong_day = home.run(&["billing", "dues", "show", "--day", "22.11.2026"]);
+
+    assert_eq!(two_parts.status.code(), Some(2));
+    assert!(
+        json_error(&secret_without_identity)
+            .1
+            .contains("--identity")
+    );
+    assert_eq!(json_error(&unknown_network).0, "network_not_found");
+    assert_eq!(wrong_day.status.code(), Some(2));
+}

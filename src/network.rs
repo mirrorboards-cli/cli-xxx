@@ -79,6 +79,28 @@ impl Network {
     }
 }
 
+impl Network {
+    /// This network in the form the reads of rooms and accounts in cli-runtime take
+    /// (`person_rooms`, signed service clients): a value built here, never x's configuration.
+    pub fn as_runtime_network(&self) -> cli_runtime::config::Network {
+        let chain = cli_runtime::config::Chain {
+            id: self.chain.id.clone(),
+            node: Some(self.chain.node.clone()),
+            query: Some(self.chain.query.clone()),
+            key_prefix: self.chain.key_prefix.clone(),
+        };
+
+        let mut services = std::collections::BTreeMap::new();
+        for (name, service) in &self.services {
+            let mut table = toml::Table::new();
+            table.insert("url".to_owned(), toml::Value::String(service.url.clone()));
+            services.insert(name.clone(), table);
+        }
+
+        cli_runtime::config::Network { chain, services }
+    }
+}
+
 /// `~/.config/mirrorboards/networks.toml`.
 pub fn networks_file() -> Result<PathBuf, CommandError> {
     let Some(home) = std::env::var_os("HOME") else {

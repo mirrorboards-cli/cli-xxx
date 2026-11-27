@@ -55,6 +55,12 @@ lines under its version, and the section becomes the notes of the GitHub release
   `mirrorboard withdraw`). A locked vault opens for the command only; the secret flags need
   `--identity`, since signing for every identity may open several vaults. The journal of signing
   is `~/.config/mirrorboards/deployment-sign/`; a signing begun with xx is finished with xx.
+- `xxx billing usage show`, `billing room show <ROOM>`, `billing dues show [--day <DAY>]`,
+  `billing record list` and `billing settlement list [--day <DAY>]` (in xx `billing usage`,
+  `room`, `dues`, `records`, `settlements`), reading as `--identity` or the only identity with an
+  account, `--as` a company: text by default (in xx a table), `-o json` one object. Lists take
+  `--tail <N>`, `--head <N>`, `--all` and `--watch`, which polls every five seconds (in xx `-w`
+  and `--interval`); `--since`, `--until` and `--day` take a day or an RFC 3339 instant.
 
 ### Changed
 

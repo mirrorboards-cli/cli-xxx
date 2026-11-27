@@ -6,6 +6,7 @@ use std::ffi::OsString;
 
 use xkeys_session::{Client, SessionLacksRequest, SessionNotRunning, SessionSocket};
 use xkeys_xxx_cli::session::start_in_background;
+use xkeys_xxx_cli::vault_sessions::VaultSessions;
 
 use crate::secrets::{SecretSource, VaultSecretArgs};
 
@@ -156,4 +157,24 @@ fn unlock_arguments(vault: &str, secrets: &VaultSecretArgs) -> Vec<OsString> {
     words.push("--serve-in-background".into());
 
     words
+}
+
+/// The vault sessions of a command: the running session, else one for this command only, opened
+/// with the secret flags and locked when the flow is done with it.
+pub struct CommandSessions<'a> {
+    pub secrets: &'a VaultSecretArgs,
+}
+
+impl VaultSessions for CommandSessions<'_> {
+    async fn open(&self, vault: &str) -> anyhow::Result<bool> {
+        let (_client, opened) = command_session(vault, self.secrets)
+            .await
+            .map_err(|error| anyhow::anyhow!(error.message))?;
+
+        Ok(opened.started_here())
+    }
+
+    async fn lock(&self, vault: &str) {
+        lock_again(vault).await;
+    }
 }

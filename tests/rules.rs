@@ -24,6 +24,13 @@ const SHARED_FLAGS: &[&str] = &[
     "recovery-code-file",
     "slot-password-stdin",
     "slot-password-file",
+    // The flags every long list and every period share (cli-spec xxx.typ, "Zmiany we wszystkich
+    // grupach", accepted with the map).
+    "tail",
+    "head",
+    "all",
+    "since",
+    "until",
 ];
 
 /// Flags of one command, accepted with it in the command map: (command, flag).
@@ -54,6 +61,12 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     ("xxx mirrorboard deploy", "xsystem"),
     ("xxx mirrorboard deploy", "github"),
     ("xxx mirrorboard deploy", "only-when-signed"),
+    ("xxx billing dues show", "day"),
+    ("xxx billing settlement list", "day"),
+    ("xxx billing record list", "after"),
+    ("xxx billing record list", "meter"),
+    ("xxx billing record list", "principal"),
+    ("xxx billing record list", "room"),
     ("xxx vault create", "wizard"),
     ("xxx vault create", "sync-server"),
     ("xxx vault create", "sync-file"),
@@ -353,7 +366,8 @@ fn a_shared_flag_reads_the_same_in_every_command() {
             let Some(long) = arg.get_long() else {
                 continue;
             };
-            if !SHARED_FLAGS.contains(&long) {
+            let named_exception = NAMED_FLAG_EXCEPTIONS.contains(&(name.as_str(), long));
+            if !SHARED_FLAGS.contains(&long) || named_exception {
                 continue;
             }
 

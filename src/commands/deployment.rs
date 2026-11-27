@@ -6,14 +6,13 @@ use anyhow::Context;
 use clap::{Args, Subcommand};
 use mirrorboard_xxx_cli::output::OutputFormat;
 use mirrorboard_xxx_cli::sign::{GivenDecision, SignRequest, sign};
-use xkeys_xxx_cli::vault_sessions::VaultSessions;
 use mirrorboard_xxx_cli::withdraw::{WithdrawRequest, withdraw};
 
 use crate::identity::{ActingIdentityArgs, acting_line, find_acting_identity};
 use crate::outcome::{CommandError, CommandResult, Outcome};
 use crate::output::{Format, OutputArgs};
 use crate::secrets::VaultSecretArgs;
-use crate::session::{command_session, lock_again, session_error};
+use crate::session::{CommandSessions, session_error};
 use crate::terminal::YesArgs;
 
 pub const SIGN_EXAMPLES: &str = "Examples:
@@ -64,26 +63,6 @@ pub fn run(command: &Command) -> CommandResult {
         Command::Sign(arguments) => runtime.block_on(sign_deployment(arguments)),
         Command::Refuse(arguments) => runtime.block_on(refuse_deployment(arguments)),
         Command::Withdraw(arguments) => runtime.block_on(withdraw_proposals(arguments)),
-    }
-}
-
-/// The vault sessions of a command: the running session, else one for this command only, opened
-/// with the secret flags and locked when the flow is done with it.
-struct CommandSessions<'a> {
-    secrets: &'a VaultSecretArgs,
-}
-
-impl VaultSessions for CommandSessions<'_> {
-    async fn open(&self, vault: &str) -> anyhow::Result<bool> {
-        let (_client, opened) = command_session(vault, self.secrets)
-            .await
-            .map_err(|error| anyhow::anyhow!(error.message))?;
-
-        Ok(opened.started_here())
-    }
-
-    async fn lock(&self, vault: &str) {
-        lock_again(vault).await;
     }
 }
 

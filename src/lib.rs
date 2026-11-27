@@ -4,6 +4,7 @@
 //!
 //! - [`outcome`]: what a command comes to, its exit code and its error code.
 //! - [`output`]: the `-o` formats; only the result goes to standard output.
+//! - [`listing`]: the part of a long list shown, and `--watch`.
 //! - [`identity`]: who acts, `--identity` and `--vault`, found in the vaults' catalogs.
 //! - [`network`]: where, `--network` and `~/.config/mirrorboards/networks.toml`.
 //! - [`terminal`]: questions, confirmations and the check for a terminal.
@@ -17,6 +18,7 @@
 pub mod command_line;
 mod commands;
 pub mod identity;
+pub mod listing;
 pub mod network;
 pub mod outcome;
 pub mod output;

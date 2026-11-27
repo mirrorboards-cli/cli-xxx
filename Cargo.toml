@@ -19,6 +19,8 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow = "1"
+# The days and instants of billing's --since, --until and --day.
+jiff = "0.2"
 # `xxx vault list -o table`: framed cells of several lines.
 comfy-table = { version = "7.1", default-features = false }
 clap = { version = "4.5", features = ["derive", "wrap_help"] }
@@ -45,6 +47,11 @@ toml = "0.8"
 xkeys-chain = { path = "../../mirrorboards-xkeys/xkeys-chain" }
 # The vaults' identity catalogs, read without a password, and the client of a vault's session.
 xkeys-session = { path = "../../mirrorboards-xkeys/xkeys-session" }
+# The library parts of the shared runtime that the reads of rooms and accounts take: a network
+# built from networks.toml as a value, never x's configuration or contexts.
+cli-runtime = { path = "../cli-runtime", features = ["rooms"] }
+# The billing reads: usage, a room, the dues of a day, records and settlements.
+xbilling-xxx-cli = { path = "../../mirrorboards-xbilling/xbilling-xxx-cli" }
 # The mirrorboard and deployment flows: XSystem, the instance's .stacks, the pinned Pulumi, and the
 # provider's library this program serves as pulumi-resource-mirrorboard.
 mirrorboard-xxx-cli = { path = "../../mirrorboards/mirrorboard-xxx-cli" }
