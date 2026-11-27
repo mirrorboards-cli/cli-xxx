@@ -8,17 +8,22 @@
 //! named exception of NX-9) or `-o json`, exactly as the node answers.
 
 mod accounts;
+mod asset_writes;
 mod assets;
 mod chain;
 mod governance;
 mod history;
+mod htlc_writes;
 mod market;
+mod market_writes;
 mod messages;
 mod proposals;
 mod rooms;
 mod storage;
 mod transactions;
 mod transfers;
+mod votes;
+mod witness_writes;
 
 use anyhow::Context;
 use clap::{Args, Subcommand, ValueEnum};
@@ -73,6 +78,21 @@ pub enum Command {
 
     #[command(flatten)]
     Proposals(proposals::Command),
+
+    #[command(flatten)]
+    WitnessWrites(witness_writes::Command),
+
+    #[command(flatten)]
+    Votes(votes::Command),
+
+    #[command(flatten)]
+    HtlcWrites(htlc_writes::Command),
+
+    #[command(flatten)]
+    MarketWrites(market_writes::Command),
+
+    #[command(flatten)]
+    AssetWrites(asset_writes::Command),
 }
 
 impl Command {
@@ -90,6 +110,11 @@ impl Command {
             Self::Transfers(command) => command.format(),
             Self::Storage(command) => command.format(),
             Self::Proposals(command) => command.format(),
+            Self::WitnessWrites(command) => command.format(),
+            Self::Votes(command) => command.format(),
+            Self::HtlcWrites(command) => command.format(),
+            Self::MarketWrites(command) => command.format(),
+            Self::AssetWrites(command) => command.format(),
         };
 
         match format {
@@ -118,6 +143,11 @@ pub fn run(command: &Command) -> CommandResult {
         Command::Transfers(command) => runtime.block_on(transfers::run(command)),
         Command::Storage(command) => runtime.block_on(storage::run(command)),
         Command::Proposals(command) => runtime.block_on(proposals::run(command)),
+        Command::WitnessWrites(command) => runtime.block_on(witness_writes::run(command)),
+        Command::Votes(command) => runtime.block_on(votes::run(command)),
+        Command::HtlcWrites(command) => runtime.block_on(htlc_writes::run(command)),
+        Command::MarketWrites(command) => runtime.block_on(market_writes::run(command)),
+        Command::AssetWrites(command) => runtime.block_on(asset_writes::run(command)),
     }
 }
 

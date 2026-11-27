@@ -10,6 +10,8 @@ use super::{ReadArgs, WalletFormat};
 use crate::outcome::CommandResult;
 
 #[derive(Debug, Subcommand)]
+// The variants share a prefix or a suffix because they are named after cli_wallet's methods.
+#[allow(clippy::enum_variant_names)]
 pub enum Command {
     /// The bids and asks of a market
     #[command(

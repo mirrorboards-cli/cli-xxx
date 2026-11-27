@@ -99,7 +99,12 @@ lines under its version, and the section becomes the notes of the GitHub release
   `get_fee_grants_by_parent`, with `--limit` and `--start-id`).
 - `xxx wallet transfer|transfer2 <FROM> <TO> <AMOUNT> <ASSET> <MEMO>`, `sign_memo`, `read_memo` and
   `sign_message`, `account_store_map`, `propose_parameter_change`, `propose_fee_change`,
-  `approve_proposal`:
+  `approve_proposal`, the witness, committee and worker writes (`create_witness`, `update_witness`,
+  `create_committee_member`, `withdraw_vesting`, `create_worker`, `update_worker_votes`), the votes
+  (`vote_for_witness`, `vote_for_committee_member`, `set_voting_proxy`,
+  `set_desired_witness_and_committee_member_count`), `htlc_create|redeem|extend`, the market
+  writes (`sell_asset`, `borrow_asset`, `borrow_asset_ext`, `cancel_order`) and the 14 asset
+  writes (`create_asset` … `whitelist_account`):
   the writes of the wallet take `--identity <IDENTITY>` (and `--vault`), the secret flags of the
   vault, which opens for the command only, and `--preview` in place of cli_wallet's
   `broadcast false`.
