@@ -7,7 +7,7 @@ use std::process::ExitCode;
 
 use clap::{CommandFactory, Parser, Subcommand};
 
-use crate::commands::{completion, identity, release, update, vault, version};
+use crate::commands::{completion, identity, mirrorboard, release, update, vault, version};
 use crate::outcome::{CommandError, CommandResult, EXIT_FAILED};
 use crate::output::Format;
 
@@ -32,6 +32,10 @@ enum Command {
     #[command(subcommand, disable_help_subcommand = true)]
     Identity(identity::Command),
 
+    /// Mirrorboard instances: infra deploys them, owners sign their parts
+    #[command(subcommand, disable_help_subcommand = true)]
+    Mirrorboard(mirrorboard::Command),
+
     /// Releases of xxx: build, sign and publish one
     #[command(subcommand, disable_help_subcommand = true)]
     Release(release::Command),
@@ -55,6 +59,7 @@ impl Command {
         match self {
             Self::Vault(command) => command.output_format(),
             Self::Identity(command) => command.output_format(),
+            Self::Mirrorboard(command) => command.output_format(),
             Self::Release(command) => command.output_format(),
             Self::Update(arguments) => arguments.output.format,
             Self::Version(arguments) => arguments.output.format,
@@ -70,6 +75,12 @@ pub fn command_tree() -> clap::Command {
 
 pub fn main() -> ExitCode {
     restore_default_sigpipe();
+
+    // Pulumi starts the mirrorboard provider by its name; `mirrorboard deploy` makes that name a
+    // link to this program, first in Pulumi's PATH. Nothing may be printed before the port.
+    if started_as(mirrorboard_xxx_cli::tools::PROVIDER_PROGRAM) {
+        return serve_mirrorboard_provider();
+    }
 
     // Sessions this program starts report it by this version (`status`).
     xkeys_xxx_cli::session::register_program_version(env!("CARGO_PKG_VERSION"));
@@ -93,6 +104,32 @@ pub fn main() -> ExitCode {
     }
 }
 
+/// Whether this program was started under the file name `name`.
+fn started_as(name: &str) -> bool {
+    let program = std::env::args_os().next();
+
+    program
+        .as_deref()
+        .map(std::path::Path::new)
+        .and_then(|path| path.file_name())
+        .is_some_and(|file_name| file_name == name)
+}
+
+/// The mirrorboard provider, served to Pulumi's engine until it stops it.
+fn serve_mirrorboard_provider() -> ExitCode {
+    match mirrorboard_xxx_cli::tools::serve_provider() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!(
+                "{}: {error:#}",
+                mirrorboard_xxx_cli::tools::PROVIDER_PROGRAM
+            );
+
+            ExitCode::from(EXIT_FAILED)
+        }
+    }
+}
+
 /// Rust ignores SIGPIPE, so `xxx … | head` would panic on the closed pipe. With the default
 /// action the process ends quietly when the reader goes away, like other Unix tools.
 fn restore_default_sigpipe() {
@@ -107,6 +144,7 @@ fn run(command: &Command) -> CommandResult {
     match command {
         Command::Vault(command) => vault::run(command),
         Command::Identity(command) => identity::run(command),
+        Command::Mirrorboard(command) => mirrorboard::run(command),
         Command::Release(command) => release::run(command),
         Command::Update(arguments) => update::run(arguments),
         Command::Version(arguments) => version::run(arguments),

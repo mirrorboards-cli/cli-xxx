@@ -42,6 +42,13 @@ lines under its version, and the section becomes the notes of the GitHub release
   `--backup-recovery-code`, `--wizard`, and the flags of the local password and the PIN. The
   server and XAuth come from `--network`; `--yes` says the new recovery code is kept (in xx
   `--code-written-down`).
+- `xxx mirrorboard deploy [PATH] --identity <IDENTITY> [--stack <NAME>] [--wait <DURATION>]
+  [--preview] [--xsystem <HOST>] [--github] [--only-when-signed] [-o text|json|markdown]`: a run
+  of an instance's deployment through its XSystem, or its preview (`-o markdown` is the pull
+  request comment); exit status 3 while proposals wait for their owners. A locked vault opens for
+  the command only, with the secret flags of `vault unlock`, and locks again after it. xxx serves
+  the mirrorboard provider itself when Pulumi starts it as `pulumi-resource-mirrorboard`; Pulumi
+  is kept in `~/.local/share/mirrorboards/pulumi`.
 
 ### Changed
 

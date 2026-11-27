@@ -43,6 +43,10 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     ("xxx vault import", "unlock-for"),
     ("xxx vault guard remove", "key"),
     ("xxx vault update", "sync-file"),
+    ("xxx mirrorboard deploy", "stack"),
+    ("xxx mirrorboard deploy", "xsystem"),
+    ("xxx mirrorboard deploy", "github"),
+    ("xxx mirrorboard deploy", "only-when-signed"),
     ("xxx vault create", "wizard"),
     ("xxx vault create", "sync-server"),
     ("xxx vault create", "sync-file"),
@@ -62,7 +66,10 @@ const SHARED_FORMATS: &[&str] = &["text", "json"];
 const LIST_FORMAT: &str = "name";
 
 /// Formats of one command, accepted with it in the command map: (command, format).
-const NAMED_FORMAT_EXCEPTIONS: &[(&str, &str)] = &[("xxx vault list", "table")];
+const NAMED_FORMAT_EXCEPTIONS: &[(&str, &str)] = &[
+    ("xxx vault list", "table"),
+    ("xxx mirrorboard deploy", "markdown"),
+];
 
 /// A command with its full name, e.g. `xxx release publish`.
 struct Named<'a> {

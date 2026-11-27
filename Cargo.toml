@@ -45,6 +45,9 @@ toml = "0.8"
 xkeys-chain = { path = "../../mirrorboards-xkeys/xkeys-chain" }
 # The vaults' identity catalogs, read without a password, and the client of a vault's session.
 xkeys-session = { path = "../../mirrorboards-xkeys/xkeys-session" }
+# The mirrorboard and deployment flows: XSystem, the instance's .stacks, the pinned Pulumi, and the
+# provider's library this program serves as pulumi-resource-mirrorboard.
+mirrorboard-xxx-cli = { path = "../../mirrorboards/mirrorboard-xxx-cli" }
 # The vault and identity flows: what opens a vault, its session, locking, the vaults here.
 xkeys-xxx-cli = { path = "../../mirrorboards-xkeys/xkeys-xxx-cli" }
 zeroize = "1"

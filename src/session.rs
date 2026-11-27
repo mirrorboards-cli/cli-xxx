@@ -2,7 +2,12 @@
 //! the vault, today `xx`. xxx uses the running session whichever program opened it, and never
 //! stops or restarts it (`xkeys_session::Client::connect_shared`, the rule of xkeys).
 
+use std::ffi::OsString;
+
 use xkeys_session::{Client, SessionLacksRequest, SessionNotRunning, SessionSocket};
+use xkeys_xxx_cli::session::start_in_background;
+
+use crate::secrets::{SecretSource, VaultSecretArgs};
 
 use crate::outcome::{CommandError, ErrorCode};
 
@@ -43,4 +48,100 @@ pub fn session_error(error: anyhow::Error) -> CommandError {
     }
 
     CommandError::from(error)
+}
+
+/// How long a session started for one command lives at most; the command locks it when it ends.
+const ONE_COMMAND_LIFETIME: &str = "2h";
+
+/// Whether a command started the session of its vault, so that it locks it when it is done.
+pub struct OpenedForCommand {
+    vault: String,
+    started_here: bool,
+}
+
+/// The running session of `vault`, or, when the vault is locked, one started for this command
+/// only, opened with the secret `secrets` gives or at the terminal (NX-11). Give the second value
+/// to [`end_command_session`] when the command is done.
+pub async fn command_session(
+    vault: &str,
+    secrets: &VaultSecretArgs,
+) -> Result<(Client, OpenedForCommand), CommandError> {
+    let socket = SessionSocket::of_vault(vault)?;
+
+    let connected = Client::connect_shared(&socket).await;
+    match connected {
+        Ok(client) => {
+            let opened = OpenedForCommand {
+                vault: vault.to_owned(),
+                started_here: false,
+            };
+            return Ok((client, opened));
+        }
+        Err(error) if error.is::<SessionNotRunning>() => {}
+        Err(error) => {
+            return Err(session_error(error));
+        }
+    }
+
+    eprintln!("{vault}: locked; opening it for this command only");
+    let program = std::env::current_exe()
+        .map_err(|error| anyhow::anyhow!("cannot find this program to open the vault: {error}"))?;
+    let arguments = unlock_arguments(vault, secrets);
+    start_in_background(vault, &program, &arguments)?;
+
+    let client = Client::connect_shared(&socket)
+        .await
+        .map_err(session_error)?;
+    let opened = OpenedForCommand {
+        vault: vault.to_owned(),
+        started_here: true,
+    };
+
+    Ok((client, opened))
+}
+
+/// Locks the session when the command started it; a session that was running stays.
+pub async fn end_command_session(opened: OpenedForCommand) {
+    if !opened.started_here {
+        return;
+    }
+
+    let vault = &opened.vault;
+    let stopped = async {
+        let socket = SessionSocket::of_vault(vault)?;
+        let mut client = Client::connect_shared(&socket).await?;
+
+        client.stop().await
+    };
+    match stopped.await {
+        Ok(()) => eprintln!("{vault}: locked again"),
+        Err(error) => {
+            eprintln!("{vault} did not lock ({error:#}); xxx vault lock {vault} locks it")
+        }
+    }
+}
+
+/// `vault unlock <VAULT> --for <LIFETIME> [secret flag] --serve-in-background`: the session of
+/// one command, which reads the secret itself, as `xxx vault unlock` starts it.
+fn unlock_arguments(vault: &str, secrets: &VaultSecretArgs) -> Vec<OsString> {
+    let mut words: Vec<OsString> = vec![
+        "vault".into(),
+        "unlock".into(),
+        vault.into(),
+        "--for".into(),
+        ONE_COMMAND_LIFETIME.into(),
+    ];
+
+    for (secret, source) in secrets.given_sources() {
+        match source {
+            SecretSource::Stdin => words.push(format!("{}-stdin", secret.flag()).into()),
+            SecretSource::File(file) => {
+                words.push(format!("{}-file", secret.flag()).into());
+                words.push(file.into_os_string());
+            }
+        }
+    }
+    words.push("--serve-in-background".into());
+
+    words
 }
