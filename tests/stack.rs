@@ -186,9 +186,11 @@ fn a_platform_gets_its_passphrase_for_one_identity_and_its_slots_change_hands() 
         stderr(&refused)
     );
     assert!(
-        session_of(&home, "ci").is_null(),
-        "a refused add locks the vault again"
+        !stderr(&refused).contains("opening it for this command only"),
+        "a refused add opens no vault: {}",
+        stderr(&refused)
     );
+    assert!(session_of(&home, "ci").is_null());
 
     let infra_password = infra_password.to_str().unwrap();
     let unlocked = home.run(&[
