@@ -2244,6 +2244,7 @@ dependencies = [
  "toml 0.8.23",
  "xkeys-cli",
  "xkeys-session",
+ "xkeys-xxx-cli",
 ]
 
 [[package]]

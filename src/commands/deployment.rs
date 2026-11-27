@@ -6,7 +6,7 @@ use anyhow::Context;
 use clap::{Args, Subcommand};
 use mirrorboard_xxx_cli::output::OutputFormat;
 use mirrorboard_xxx_cli::sign::{GivenDecision, SignRequest, sign};
-use mirrorboard_xxx_cli::vault_sessions::VaultSessions;
+use xkeys_xxx_cli::vault_sessions::VaultSessions;
 use mirrorboard_xxx_cli::withdraw::{WithdrawRequest, withdraw};
 
 use crate::identity::{ActingIdentityArgs, acting_line, find_acting_identity};
