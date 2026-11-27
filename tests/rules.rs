@@ -43,6 +43,13 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     ("xxx vault import", "unlock-for"),
     ("xxx vault guard remove", "key"),
     ("xxx vault update", "sync-file"),
+    ("xxx deployment sign", "no-wait"),
+    ("xxx deployment sign", "parallel"),
+    ("xxx deployment sign", "settle-unknown"),
+    ("xxx deployment refuse", "no-wait"),
+    ("xxx deployment refuse", "parallel"),
+    ("xxx deployment refuse", "settle-unknown"),
+    ("xxx deployment withdraw", "approved"),
     ("xxx mirrorboard deploy", "stack"),
     ("xxx mirrorboard deploy", "xsystem"),
     ("xxx mirrorboard deploy", "github"),
@@ -112,7 +119,8 @@ fn is_kebab_case(name: &str) -> bool {
     !name.is_empty() && parts_are_words
 }
 
-/// Whether `text` names a decision, such as `NX-9` or `PX-12`: capitals, a hyphen, digits.
+/// Whether `text` names a decision, such as `NX-9` or `PX-12`: a word of one to four capitals, a
+/// hyphen and digits that end the word. A signing code such as `7K2F-9QXM-AC5T` is no decision.
 fn names_a_decision(text: &str) -> bool {
     let characters: Vec<char> = text.chars().collect();
 
@@ -126,11 +134,21 @@ fn names_a_decision(text: &str) -> bool {
             .rev()
             .take_while(|c| c.is_ascii_uppercase())
             .count();
-        let digit_after = characters
-            .get(index + 1)
-            .is_some_and(|c| c.is_ascii_digit());
+        let word_starts_with_them = index == capitals_before
+            || !characters[index - capitals_before - 1].is_ascii_alphanumeric();
 
-        if (1..=4).contains(&capitals_before) && digit_after {
+        let digits_after = characters[index + 1..]
+            .iter()
+            .take_while(|c| c.is_ascii_digit())
+            .count();
+        let after_digits = characters.get(index + 1 + digits_after);
+        let word_ends_with_them = after_digits.is_none_or(|c| !c.is_ascii_alphanumeric());
+
+        let is_a_decision = (1..=4).contains(&capitals_before)
+            && word_starts_with_them
+            && digits_after > 0
+            && word_ends_with_them;
+        if is_a_decision {
             return true;
         }
     }
@@ -382,4 +400,5 @@ fn a_decision_id_is_recognised_and_plain_words_are_not() {
     assert!(names_a_decision("(NX-15)"));
     assert!(!names_a_decision("kebab-case and no-wait"));
     assert!(!names_a_decision("e.g. v0.1.0, x-1"));
+    assert!(!names_a_decision("xsystem.acta.network/7K2F-9QXM-AC5T"));
 }

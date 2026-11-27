@@ -2227,7 +2227,9 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
+ "futures",
  "graphene-chain-mirrornet-api",
+ "graphene-chain-mirrornet-bindings",
  "hex",
  "mirrorboards-xstacks",
  "mirrornet-sdk",

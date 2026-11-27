@@ -100,19 +100,31 @@ pub async fn command_session(
     Ok((client, opened))
 }
 
+impl OpenedForCommand {
+    /// Whether the command started the session, and so locks it when it is done.
+    pub fn started_here(&self) -> bool {
+        self.started_here
+    }
+}
+
 /// Locks the session when the command started it; a session that was running stays.
 pub async fn end_command_session(opened: OpenedForCommand) {
     if !opened.started_here {
         return;
     }
 
-    let vault = &opened.vault;
+    lock_again(&opened.vault).await;
+}
+
+/// Locks the session of `vault` that a command started, saying how that went.
+pub async fn lock_again(vault: &str) {
     let stopped = async {
         let socket = SessionSocket::of_vault(vault)?;
         let mut client = Client::connect_shared(&socket).await?;
 
         client.stop().await
     };
+
     match stopped.await {
         Ok(()) => eprintln!("{vault}: locked again"),
         Err(error) => {

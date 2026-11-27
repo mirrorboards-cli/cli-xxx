@@ -49,6 +49,12 @@ lines under its version, and the section becomes the notes of the GitHub release
   the command only, with the secret flags of `vault unlock`, and locks again after it. xxx serves
   the mirrorboard provider itself when Pulumi starts it as `pulumi-resource-mirrorboard`; Pulumi
   is kept in `~/.local/share/mirrorboards/pulumi`.
+- `xxx deployment sign <CODE> [--identity <IDENTITY>] [--yes] [--no-wait] [--parallel <N>]
+  [--settle-unknown]`, `xxx deployment refuse <CODE>` (in xx `mirrorboard sign --refuse`) and
+  `xxx deployment withdraw <CODE> --identity <IDENTITY> [--approved] [--yes]` (in xx
+  `mirrorboard withdraw`). A locked vault opens for the command only; the secret flags need
+  `--identity`, since signing for every identity may open several vaults. The journal of signing
+  is `~/.config/mirrorboards/deployment-sign/`; a signing begun with xx is finished with xx.
 
 ### Changed
 

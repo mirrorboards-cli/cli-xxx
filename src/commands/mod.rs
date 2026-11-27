@@ -1,6 +1,7 @@
 //! The commands of xxx, a module per resource (cli-spec xxx.typ, "Mapa poleceń").
 
 pub mod completion;
+pub mod deployment;
 pub mod identity;
 pub mod mirrorboard;
 pub mod release;
