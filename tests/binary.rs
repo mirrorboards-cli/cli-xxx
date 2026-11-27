@@ -1270,3 +1270,38 @@ fn billing_refuses_what_does_not_go_together_before_reaching_anything() {
     assert_eq!(json_error(&unknown_network).0, "network_not_found");
     assert_eq!(wrong_day.status.code(), Some(2));
 }
+
+#[test]
+fn sql_refuses_what_does_not_go_together_before_reaching_anything() {
+    let home = Home::new();
+
+    let secret_without_identity = home.run(&[
+        "sql",
+        "query",
+        "1.24.1",
+        "select 1",
+        "--local-password-stdin",
+        "-o",
+        "json",
+    ]);
+    let unknown_network = home.run(&[
+        "sql",
+        "snapshot",
+        "1.24.1",
+        "--network",
+        "testnet",
+        "-o",
+        "json",
+    ]);
+    let statements_and_file = home.run(&["sql", "exec", "1.24.1", "select 1", "--file", "a.sql"]);
+    let no_statements = home.run(&["sql", "exec", "1.24.1"]);
+
+    assert!(
+        json_error(&secret_without_identity)
+            .1
+            .contains("--identity")
+    );
+    assert_eq!(json_error(&unknown_network).0, "network_not_found");
+    assert_eq!(statements_and_file.status.code(), Some(2));
+    assert_eq!(no_statements.status.code(), Some(2));
+}

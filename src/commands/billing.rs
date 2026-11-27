@@ -13,7 +13,7 @@ use xbilling_xxx_cli::reader::{ReadSettings, with_xbilling};
 use xbilling_xxx_cli::time::{parse_day, parse_instant};
 use xbilling_xxx_cli::{day_dues, room, usage};
 
-use crate::identity::{ActingIdentityArgs, find_acting_identity};
+use crate::identity::PersonArgs;
 use crate::listing::{ListArgs, Part};
 use crate::network::{NetworkArgs, find_network, networks_file};
 use crate::outcome::{CommandError, CommandResult, Outcome};
@@ -102,19 +102,8 @@ pub enum SettlementCommand {
 /// Who reads, on which network, in which format.
 #[derive(Debug, Args)]
 pub struct ReaderArgs {
-    /// The identity that acts, by its name; xxx finds its vault on this computer
-    ///
-    /// Without it, the only identity here with an account on the network reads.
-    #[arg(long, value_name = "IDENTITY", help_heading = "Identity")]
-    identity: Option<String>,
-
-    /// The vault, when more than one vault on this computer could be meant
-    #[arg(long, value_name = "VAULT", help_heading = "Identity")]
-    vault: Option<String>,
-
-    /// Read as a company account the identity signs for alone
-    #[arg(long = "as", value_name = "ACCOUNT", help_heading = "Identity")]
-    acting_for: Option<String>,
+    #[command(flatten)]
+    person: PersonArgs,
 
     #[command(flatten)]
     network: NetworkArgs,
@@ -128,38 +117,23 @@ pub struct ReaderArgs {
 
 impl ReaderArgs {
     fn settings(&self) -> Result<ReadSettings, CommandError> {
+        if self.person.identity.is_none() && !self.secrets.given_sources().is_empty() {
+            return Err(anyhow::anyhow!(
+                "a secret flag opens one vault: name the identity that reads with --identity"
+            )
+            .into());
+        }
+
         let network_name = &self.network.network;
         let network = find_network(network_name, &networks_file()?)?;
         let json = self.output.format == Format::Json;
         let mut settings = ReadSettings::new(network_name, network.as_runtime_network(), json);
 
-        settings.identity = self.identity_path()?;
-        settings.acting_for = self.acting_for.clone();
+        let vaults_directory = xkeys_session::vaults::default_directory()?;
+        settings.identity = self.person.identity_path(&vaults_directory)?;
+        settings.acting_for = self.person.acting_for.clone();
 
         Ok(settings)
-    }
-
-    /// `<VAULT>/<IDENTITY>` of the identity named, found in the vaults' catalogs.
-    fn identity_path(&self) -> Result<Option<String>, CommandError> {
-        let Some(identity) = &self.identity else {
-            if !self.secrets.given_sources().is_empty() {
-                return Err(anyhow::anyhow!(
-                    "a secret flag opens one vault: name the identity that reads with --identity"
-                )
-                .into());
-            }
-
-            return Ok(None);
-        };
-
-        let named = ActingIdentityArgs {
-            identity: identity.clone(),
-            vault: self.vault.clone(),
-        };
-        let vaults_directory = xkeys_session::vaults::default_directory()?;
-        let found = find_acting_identity(&named, &vaults_directory)?;
-
-        Ok(Some(format!("{}/{}", found.vault, found.identity.label)))
     }
 }
 

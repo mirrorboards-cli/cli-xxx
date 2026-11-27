@@ -61,6 +61,10 @@ lines under its version, and the section becomes the notes of the GitHub release
   account, `--as` a company: text by default (in xx a table), `-o json` one object. Lists take
   `--tail <N>`, `--head <N>`, `--all` and `--watch`, which polls every five seconds (in xx `-w`
   and `--interval`); `--since`, `--until` and `--day` take a day or an RFC 3339 instant.
+- `xxx sql query <ROOM> <SQL> [-o json|csv]`, `sql exec <ROOM> <SQL>… | --file <FILE>`,
+  `sql export <ROOM> <FILE> [--watch]` and `sql snapshot <ROOM>` (in xx `export --follow`), on
+  xsql-xxx-cli: who acts as in billing, the vault opened for the command only. A query's rows are
+  a framed table by default, `-o json` one object `{"rows": [...]}` (in xx an object per line).
 
 ### Changed
 

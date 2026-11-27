@@ -50,6 +50,8 @@ xkeys-session = { path = "../../mirrorboards-xkeys/xkeys-session" }
 # The library parts of the shared runtime that the reads of rooms and accounts take: a network
 # built from networks.toml as a value, never x's configuration or contexts.
 cli-runtime = { path = "../cli-runtime", features = ["rooms"] }
+# The room database commands: query, exec, export, snapshot.
+xsql-xxx-cli = { path = "../../mirrorboards-xsql/xsql-xxx-cli" }
 # The billing reads: usage, a room, the dues of a day, records and settlements.
 xbilling-xxx-cli = { path = "../../mirrorboards-xbilling/xbilling-xxx-cli" }
 # The mirrorboard and deployment flows: XSystem, the instance's .stacks, the pinned Pulumi, and the

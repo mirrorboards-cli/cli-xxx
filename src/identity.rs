@@ -30,6 +30,43 @@ pub struct ActingIdentityArgs {
     pub vault: Option<String>,
 }
 
+/// Who acts in a read or a room, when the identity may be left out: `--identity`, `--vault` and
+/// `--as`. Without `--identity` the flow chooses the only identity of this computer that fits.
+#[derive(Debug, Args)]
+pub struct PersonArgs {
+    /// The identity that acts, by its name; xxx finds its vault on this computer
+    ///
+    /// Without it, the only identity on this computer that fits acts.
+    #[arg(long, value_name = "IDENTITY", help_heading = "Identity")]
+    pub identity: Option<String>,
+
+    /// The vault, when more than one vault on this computer could be meant
+    #[arg(long, value_name = "VAULT", help_heading = "Identity")]
+    pub vault: Option<String>,
+
+    /// Act for a company account the identity signs for alone
+    #[arg(long = "as", value_name = "ACCOUNT", help_heading = "Identity")]
+    pub acting_for: Option<String>,
+}
+
+impl PersonArgs {
+    /// `<VAULT>/<IDENTITY>` of the identity named, found in the vaults' catalogs, as the reads
+    /// of cli-runtime take it; `None` when no identity is named.
+    pub fn identity_path(&self, vaults_directory: &Path) -> Result<Option<String>, CommandError> {
+        let Some(identity) = &self.identity else {
+            return Ok(None);
+        };
+
+        let named = ActingIdentityArgs {
+            identity: identity.clone(),
+            vault: self.vault.clone(),
+        };
+        let found = find_acting_identity(&named, vaults_directory)?;
+
+        Ok(Some(format!("{}/{}", found.vault, found.identity.label)))
+    }
+}
+
 /// An identity found in a vault's catalog.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FoundIdentity {

@@ -61,6 +61,15 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     ("xxx mirrorboard deploy", "xsystem"),
     ("xxx mirrorboard deploy", "github"),
     ("xxx mirrorboard deploy", "only-when-signed"),
+    ("xxx sql query", "database"),
+    ("xxx sql query", "epoch"),
+    ("xxx sql exec", "database"),
+    ("xxx sql exec", "file"),
+    ("xxx sql export", "database"),
+    ("xxx sql export", "epoch"),
+    // Follows the room's log and writes the file again, not a list.
+    ("xxx sql export", "watch"),
+    ("xxx sql snapshot", "database"),
     ("xxx billing dues show", "day"),
     ("xxx billing settlement list", "day"),
     ("xxx billing record list", "after"),
@@ -89,6 +98,7 @@ const LIST_FORMAT: &str = "name";
 const NAMED_FORMAT_EXCEPTIONS: &[(&str, &str)] = &[
     ("xxx vault list", "table"),
     ("xxx mirrorboard deploy", "markdown"),
+    ("xxx sql query", "csv"),
 ];
 
 /// A command with its full name, e.g. `xxx release publish`.

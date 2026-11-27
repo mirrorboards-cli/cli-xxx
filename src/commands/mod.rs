@@ -6,6 +6,7 @@ pub mod deployment;
 pub mod identity;
 pub mod mirrorboard;
 pub mod release;
+pub mod sql;
 pub mod update;
 pub mod vault;
 pub mod version;

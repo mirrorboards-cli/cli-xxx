@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use clap::{CommandFactory, Parser, Subcommand};
 
 use crate::commands::{
-    billing, completion, deployment, identity, mirrorboard, release, update, vault, version,
+    billing, completion, deployment, identity, mirrorboard, release, sql, update, vault, version,
 };
 use crate::outcome::{CommandError, CommandResult, EXIT_FAILED};
 use crate::output::Format;
@@ -42,6 +42,10 @@ enum Command {
     #[command(subcommand, disable_help_subcommand = true)]
     Deployment(deployment::Command),
 
+    /// Rooms' SQLite databases: query them, change them, export or snapshot them
+    #[command(subcommand, disable_help_subcommand = true)]
+    Sql(sql::Command),
+
     /// What XBilling charges your account: usage, a room, the dues of a day, records, settlements
     #[command(subcommand, disable_help_subcommand = true)]
     Billing(billing::Command),
@@ -71,6 +75,7 @@ impl Command {
             Self::Identity(command) => command.output_format(),
             Self::Mirrorboard(command) => command.output_format(),
             Self::Deployment(command) => command.output_format(),
+            Self::Sql(command) => command.output_format(),
             Self::Billing(command) => command.output_format(),
             Self::Release(command) => command.output_format(),
             Self::Update(arguments) => arguments.output.format,
@@ -158,6 +163,7 @@ fn run(command: &Command) -> CommandResult {
         Command::Identity(command) => identity::run(command),
         Command::Mirrorboard(command) => mirrorboard::run(command),
         Command::Deployment(command) => deployment::run(command),
+        Command::Sql(command) => sql::run(command),
         Command::Billing(command) => billing::run(command),
         Command::Release(command) => release::run(command),
         Command::Update(arguments) => update::run(arguments),
