@@ -1,0 +1,22 @@
+# Dependencies of the release build of xxx in CI (`mctl sync` in this directory), at their
+# workspace paths. Pin them to the current `main` before a release.
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xkeys/xkeys-auth-rs.git"
+path = "mirrorboards-core/mirrorboards-xkeys/xkeys-auth-rs"
+rev = "66a0dacd1f6abd2e6134a1bc818a097284cdd5e0"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xkeys/xkeys-chain.git"
+path = "mirrorboards-core/mirrorboards-xkeys/xkeys-chain"
+rev = "7697087f03902e45685178bb57e11fc2a6ab3871"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xkeys/xkeys-format.git"
+path = "mirrorboards-core/mirrorboards-xkeys/xkeys-format"
+rev = "c461896e79181ac2ed1a6bc9ad059e345454613e"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xkeys/xkeys-session.git"
+path = "mirrorboards-core/mirrorboards-xkeys/xkeys-session"
+rev = "3696ae9175d96c724ebc8b8d504c55f3c38323a8"

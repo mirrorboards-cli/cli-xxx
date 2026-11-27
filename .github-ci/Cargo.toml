@@ -1,0 +1,20 @@
+# The workspace root of the CI layout of the release build (.github/workflows/release.yml), as
+# the workspace's own root Cargo.toml is for these crates: the xkeys crates sit under it without
+# a workspace of their own, so they are its members, and xkeys-format inherits from it. cli-xxx
+# keeps a workspace of its own.
+[workspace]
+members = [
+    "mirrorboards-core/mirrorboards-xkeys/xkeys-format",
+    "mirrorboards-core/mirrorboards-xkeys/xkeys-chain",
+    "mirrorboards-core/mirrorboards-xkeys/xkeys-auth-rs",
+    "mirrorboards-core/mirrorboards-xkeys/xkeys-session",
+]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/cora-rs/workspace"
+
+[workspace.dependencies]
+sha2 = "0.10"

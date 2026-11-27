@@ -40,3 +40,35 @@ Testy są trzech rodzajów:
 - `tests/binary.rs` uruchamia prawdziwą binarkę z własnym `HOME`: kody wyjścia, rozdział stdout
   i stderr, `-o json`, błąd w JSON, zachowanie bez terminala.
 - testy jednostkowe w modułach.
+
+## Instalacja
+
+Najnowsze wydanie z GitHuba (macOS na Apple Silicon od 15, Linux x64 z glibc od 2.36):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/mirrorboards-cli/cli-xxx/main/install.sh | sh
+xxx update                  # później: najnowsze wydanie w miejsce tego programu
+```
+
+`install.sh` sprawdza sha256 i podpis archiwum i kładzie `xxx` w `/usr/local/bin`, a gdy nie
+można tam pisać, w `~/.local/bin` (inny katalog: `XXX_INSTALL_DIR`). Nie rusza `xx` ani linku
+`git-remote-xgit`. Wydanie to tag `v<wersja>` z archiwami `xxx-macos-arm64.tar.gz`
+i `xxx-linux-x64.tar.gz`, każde z `.sha256` i `.sig`.
+
+## Wydanie
+
+1. Wpisy z **Unreleased** w `CHANGELOG.md` przechodzą pod nową wersję, a `Cargo.toml`
+   i `Cargo.lock` dostają tę wersję. Przypięcia w `.github-ci/mirror.toml` idą na bieżący `main`
+   zależności. Wszystko jest wypchnięte na `main`.
+2. Układ CI sprawdza się lokalnie: `git archive` każdego przypięcia do czystego katalogu,
+   `.github-ci/Cargo.toml` jako korzeń, a potem `scripts/build-release.sh` z `ROOT` na ten katalog.
+3. Suchy przebieg: `gh workflow run release.yml -R mirrorboards-cli/cli-xxx -f version=vX.Y.Z
+   -f draft=false` buduje oba archiwa jako artefakty i nie tworzy wydania.
+4. Skarbiec klucza wydań jest otwarty (`xx vault unlock xx-releases`), a potem
+   `xxx release publish vX.Y.Z --identity releaser` robi resztę: uruchamia workflow **Release**
+   (sekret `MCTL_SSH_KEY` do `mctl sync`), czeka na szkic, pobiera archiwa, sprawdza sha256,
+   podpisuje każde archiwum, sprawdza podpisy jak `xxx update`, wgrywa `.sig` i publikuje wydanie.
+   Z `--draft` zostawia szkic. Potrzebuje zalogowanego `gh`.
+
+Podpis ma domenę `xxx release v1`, więc podpis wydania `xx` nic nie znaczy dla `xxx`. Klucz jest
+ten sam co w `xx` (`xx-releases/releaser`, `RELEASE_KEYS` w `src/release_signature.rs`).

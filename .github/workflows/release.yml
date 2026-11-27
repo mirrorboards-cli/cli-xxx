@@ -1,0 +1,170 @@
+name: Release
+
+# Builds a release of xxx, an archive for each system it runs on, and puts them in a draft GitHub
+# release. `xxx release publish <TAG>` starts it, or finds the draft it made; it signs every
+# archive, uploads the .sig files and publishes the release. With draft set to false the run only
+# builds: the archives stay the run's artifacts, to look at before a release.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The release's tag, e.g. v0.1.0; cli-xxx/Cargo.toml must carry the same version"
+        required: true
+      draft:
+        description: "Draft the release; false keeps the archives as the run's artifacts only"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  sources:
+    name: Sources at their pinned commits
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout cli-xxx
+        uses: actions/checkout@v4
+        with:
+          path: cli-xxx
+
+      - name: Check the version
+        working-directory: cli-xxx
+        run: |
+          crate="v$(grep -m1 '^version' Cargo.toml | cut -d '"' -f 2)"
+          if [ "$crate" != "${{ inputs.version }}" ]; then
+            echo "Cargo.toml says $crate, the release is ${{ inputs.version }}" >&2
+            exit 1
+          fi
+
+      - name: Setup SSH key file for mctl
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.MCTL_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keygen -y -f ~/.ssh/id_ed25519 > ~/.ssh/id_ed25519.pub
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+
+      - name: Install mctl
+        # Prebuilt static binary from the mirrorboards-mctl dist branch, over the same SSH key.
+        run: |
+          git clone --depth 1 --branch dist git@github.com:mirrorboards-cli/mirrorboards-mctl.git /tmp/mctl-dist
+          (cd /tmp/mctl-dist && sha256sum -c mctl-linux-amd64.sha256)
+          sudo install -m 0755 /tmp/mctl-dist/mctl-linux-amd64 /usr/local/bin/mctl
+
+      - name: Sync the pinned dependencies with mctl
+        working-directory: cli-xxx/.github-ci
+        run: mctl sync
+
+      - name: Lay out the workspace
+        # cli-xxx reaches its dependencies by path, as in the workspace: put it beside them.
+        run: |
+          mkdir -p workspace
+          for synced in cli-xxx/.github-ci/*/; do
+            mv "$synced" workspace/
+          done
+          cp cli-xxx/.github-ci/Cargo.toml workspace/Cargo.toml
+          mkdir -p workspace/mirrorboards-core/mirrorboards-cli
+          rsync -a --exclude .git --exclude .github-ci cli-xxx/ workspace/mirrorboards-core/mirrorboards-cli/cli-xxx/
+          tar -czf workspace.tar.gz -C workspace .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: workspace
+          path: workspace.tar.gz
+          retention-days: 1
+
+  macos-arm64:
+    name: Build for macOS arm64
+    needs: sources
+    runs-on: macos-15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: workspace
+
+      - name: Unpack the workspace
+        run: mkdir -p workspace && tar -xzf workspace.tar.gz -C workspace
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          ROOT="$GITHUB_WORKSPACE/workspace" WORK="$GITHUB_WORKSPACE/xxx-release" \
+            workspace/mirrorboards-core/mirrorboards-cli/cli-xxx/scripts/build-release.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xxx-macos-arm64
+          path: xxx-release/${{ inputs.version }}/xxx-macos-arm64.tar.gz*
+          retention-days: 3
+
+  linux-x64:
+    name: Build for Linux x64
+    needs: sources
+    runs-on: ubuntu-latest
+    # Debian bookworm's glibc (2.36), not the runner's newer one: xxx then runs on bookworm, as in
+    # the deployment image, and on every newer system.
+    container: rust:1.99-bookworm
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: workspace
+
+      - name: Unpack the workspace
+        run: mkdir -p workspace && tar -xzf workspace.tar.gz -C workspace
+
+      # In a container the expressions name the runner's paths; the shell's variables name the
+      # container's.
+      - name: Build
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          ROOT="$GITHUB_WORKSPACE/workspace" WORK="$GITHUB_WORKSPACE/xxx-release" \
+            workspace/mirrorboards-core/mirrorboards-cli/cli-xxx/scripts/build-release.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xxx-linux-x64
+          path: xxx-release/${{ inputs.version }}/xxx-linux-x64.tar.gz*
+          retention-days: 3
+
+  draft:
+    name: Draft the release
+    needs: [macos-arm64, linux-x64]
+    if: inputs.draft
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: xxx-*
+          merge-multiple: true
+          path: archives
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: workspace
+
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          changelog=./mirrorboards-core/mirrorboards-cli/cli-xxx/CHANGELOG.md
+          tar -xzf workspace.tar.gz "$changelog"
+          notes="$RUNNER_TEMP/notes.md"
+          awk -v v="${VERSION#v}" '
+            $0 ~ "^## \\[" v "\\]" { keep = 1; next }
+            keep && /^## \[/ { exit }
+            keep && /^\[[^]]+\]: / { exit }
+            keep { print }
+          ' "$changelog" > "$notes"
+          # The tag goes on the commit the archives were built from, not on whatever main is when
+          # the release is published.
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --draft \
+            --target "$GITHUB_SHA" \
+            --title "xxx ${VERSION#v}" --notes-file "$notes" \
+            archives/xxx-macos-arm64.tar.gz archives/xxx-macos-arm64.tar.gz.sha256 \
+            archives/xxx-linux-x64.tar.gz archives/xxx-linux-x64.tar.gz.sha256
