@@ -53,7 +53,12 @@ pub struct UnlockArguments {
     all: bool,
 
     /// Until it locks again: 30m, 2h, 12h; at most 24h
-    #[arg(long = "for", value_name = "DURATION", default_value = "12h", value_parser = Lifetime::parse)]
+    #[arg(
+        long = "for",
+        value_name = "DURATION",
+        default_value = "12h",
+        value_parser = Lifetime::parse
+    )]
     lifetime: Lifetime,
 
     /// What opens it: yubikey, local or recovery-code [default: a plugged-in YubiKey of the

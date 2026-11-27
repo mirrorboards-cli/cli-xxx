@@ -24,6 +24,12 @@ lines under its version, and the section becomes the notes of the GitHub release
   read without a password.
 - `xxx identity create <NAME> [--vault <VAULT>]`, with the secret flags of `vault unlock`: an
   identity made by the vault's session, or in the locked vault opened for this change only.
+- `xxx vault guard list <VAULT>`, `xxx vault guard add <VAULT> <KIND>` and
+  `xxx vault guard remove <VAULT> <KIND> [--key <ID>]`, with the kinds `recovery-code`,
+  `yubikey`, `local-password` and `local-yubikey`: what opens a vault, each change proven by a
+  YubiKey of the vault or its recovery code, never by the local password. A new recovery code is
+  shown once and kept before anything is saved (`--yes` says a script keeps it); an unlocked
+  vault is locked for the change and stays locked.
 
 ### Changed
 

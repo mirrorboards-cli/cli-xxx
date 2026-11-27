@@ -2,6 +2,7 @@
 //! those of xkeys (`xkeys_xxx_cli`); these modules read the flags, ask only through the shared
 //! layer and show the results, one module per command.
 
+mod guard;
 mod import;
 mod list;
 mod lock;
@@ -37,6 +38,10 @@ pub enum Command {
     #[command(after_long_help = IMPORT_EXAMPLES)]
     Import(ImportArguments),
 
+    /// What opens a vault: list, add and remove its guards
+    #[command(subcommand, disable_help_subcommand = true)]
+    Guard(guard::Command),
+
     /// Lock vaults now, whichever program opened them
     #[command(after_long_help = LOCK_EXAMPLES)]
     Lock(LockArguments),
@@ -51,6 +56,7 @@ impl Command {
             },
             Self::Unlock(arguments) => arguments.output.format,
             Self::Import(arguments) => arguments.output.format,
+            Self::Guard(command) => command.output_format(),
             Self::Lock(arguments) => arguments.output.format,
         }
     }
@@ -66,6 +72,7 @@ pub fn run(command: &Command) -> CommandResult {
         Command::List(arguments) => runtime.block_on(list(arguments)),
         Command::Unlock(arguments) => runtime.block_on(unlock(arguments)),
         Command::Import(arguments) => runtime.block_on(import_vault(arguments)),
+        Command::Guard(command) => runtime.block_on(guard::run(command)),
         Command::Lock(arguments) => runtime.block_on(lock_vaults(arguments)),
     }
 }

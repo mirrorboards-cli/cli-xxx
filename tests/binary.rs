@@ -337,17 +337,31 @@ fn completion_prints_a_script_that_asks_xxx() {
 /// A real vault `name` in `home`, opened by the local password written to a file only its owner
 /// may read; gives back that file.
 fn make_real_vault(home: &Home, name: &str, identities: &[&str]) -> PathBuf {
+    make_real_vault_with_code(home, name, identities).0
+}
+
+/// [`make_real_vault`], giving back also a file with the vault's recovery code.
+fn make_real_vault_with_code(home: &Home, name: &str, identities: &[&str]) -> (PathBuf, PathBuf) {
+    let vaults_root = home.path().join(".config/xkeys/vaults");
+    let recovery_code =
+        xkeys_xxx_cli::testing::make_vault(&vaults_root, name, "a long local password", identities)
+            .unwrap();
+
+    let code_file = private_file(home, &format!("{name}.code"), &recovery_code);
+    let password_file = private_file(home, &format!("{name}.password"), "a long local password");
+
+    (password_file, code_file)
+}
+
+/// A file only its owner may read, holding `text` on its first line.
+fn private_file(home: &Home, name: &str, text: &str) -> PathBuf {
     use std::os::unix::fs::PermissionsExt;
 
-    let vaults_root = home.path().join(".config/xkeys/vaults");
-    xkeys_xxx_cli::testing::make_vault(&vaults_root, name, "a long local password", identities)
-        .unwrap();
+    let file = home.path().join(name);
+    std::fs::write(&file, format!("{text}\n")).unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
 
-    let password_file = home.path().join(format!("{name}.password"));
-    std::fs::write(&password_file, "a long local password\n").unwrap();
-    std::fs::set_permissions(&password_file, std::fs::Permissions::from_mode(0o600)).unwrap();
-
-    password_file
+    file
 }
 
 fn json_of(output: &Output) -> serde_json::Value {
@@ -659,4 +673,200 @@ fn a_backup_is_imported_with_a_local_password_and_a_taken_name_is_refused() {
         "{:?}",
         json_error(&again)
     );
+}
+
+#[test]
+fn the_guards_of_a_vault_are_listed_and_a_local_password_is_replaced() {
+    let home = Home::new();
+    let (password_file, code_file) = make_real_vault_with_code(&home, "work", &[]);
+    let code_file = code_file.to_str().unwrap();
+
+    let listed = home.run(&["vault", "guard", "list", "work", "-o", "json"]);
+    let second_password = home.run_with_stdin(
+        &[
+            "vault",
+            "guard",
+            "add",
+            "work",
+            "local-password",
+            "--recovery-code-file",
+            code_file,
+            "--local-password-stdin",
+        ],
+        "another password\n",
+    );
+    let removed = home.run(&[
+        "vault",
+        "guard",
+        "remove",
+        "work",
+        "local-password",
+        "--recovery-code-file",
+        code_file,
+        "-o",
+        "json",
+    ]);
+    let old_password_unlocks = home.run(&[
+        "vault",
+        "unlock",
+        "work",
+        "--local-password-file",
+        password_file.to_str().unwrap(),
+    ]);
+    let added = home.run_with_stdin(
+        &[
+            "vault",
+            "guard",
+            "add",
+            "work",
+            "local-password",
+            "--recovery-code-file",
+            code_file,
+            "--local-password-stdin",
+        ],
+        "a new local password\n",
+    );
+    let new_password_file = private_file(&home, "new.password", "a new local password");
+    let new_password_unlocks = home.run(&[
+        "vault",
+        "unlock",
+        "work",
+        "--for",
+        "1m",
+        "--local-password-file",
+        new_password_file.to_str().unwrap(),
+    ]);
+    home.run(&["vault", "lock", "work"]);
+
+    let guards: Vec<String> = json_of(&listed)["guards"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|guard| {
+            format!(
+                "{} {}",
+                guard["scope"].as_str().unwrap(),
+                guard["kind"].as_str().unwrap()
+            )
+        })
+        .collect();
+    assert_eq!(guards, ["portable recovery-code", "local local-password"]);
+
+    assert_eq!(second_password.status.code(), Some(1));
+    assert!(
+        stderr(&second_password).contains("has a local password already"),
+        "{}",
+        stderr(&second_password)
+    );
+
+    assert_eq!(removed.status.code(), Some(0), "{}", stderr(&removed));
+    assert_eq!(json_of(&removed)["guard"], "local-password");
+    assert_eq!(old_password_unlocks.status.code(), Some(1));
+    assert!(
+        stderr(&old_password_unlocks).contains("does not open with local"),
+        "{}",
+        stderr(&old_password_unlocks)
+    );
+
+    assert_eq!(added.status.code(), Some(0), "{}", stderr(&added));
+    assert_eq!(
+        new_password_unlocks.status.code(),
+        Some(0),
+        "{}",
+        stderr(&new_password_unlocks)
+    );
+}
+
+#[test]
+fn a_change_of_guards_is_never_proven_by_the_local_password() {
+    let home = Home::new();
+    make_real_vault_with_code(&home, "work", &[]);
+
+    let output = home.run(&[
+        "vault",
+        "guard",
+        "remove",
+        "work",
+        "local-password",
+        "-o",
+        "json",
+    ]);
+
+    let (code, message) = json_error(&output);
+    assert_eq!(code, "answer_needed");
+    assert!(message.contains("--recovery-code-stdin"), "{message}");
+}
+
+#[test]
+fn the_last_portable_guard_and_an_unkept_code_are_refused() {
+    let home = Home::new();
+    let (_, code_file) = make_real_vault_with_code(&home, "work", &[]);
+    let code_file = code_file.to_str().unwrap();
+
+    let last = home.run(&[
+        "vault",
+        "guard",
+        "remove",
+        "work",
+        "recovery-code",
+        "--recovery-code-file",
+        code_file,
+        "-o",
+        "json",
+    ]);
+    let unkept = home.run(&[
+        "vault",
+        "guard",
+        "add",
+        "work",
+        "recovery-code",
+        "--recovery-code-file",
+        code_file,
+        "-o",
+        "json",
+    ]);
+
+    assert!(
+        json_error(&last).1.contains("last portable guard"),
+        "{:?}",
+        json_error(&last)
+    );
+    assert_eq!(json_error(&unkept).0, "answer_needed");
+    assert!(
+        json_error(&unkept).1.contains("--yes"),
+        "{:?}",
+        json_error(&unkept)
+    );
+}
+
+#[test]
+fn an_unlocked_vault_is_locked_for_a_change_of_its_guards_and_stays_locked() {
+    let home = Home::new();
+    let (password_file, code_file) = make_real_vault_with_code(&home, "work", &[]);
+    home.run(&[
+        "vault",
+        "unlock",
+        "work",
+        "--for",
+        "2m",
+        "--local-password-file",
+        password_file.to_str().unwrap(),
+    ]);
+
+    let removed = home.run(&[
+        "vault",
+        "guard",
+        "remove",
+        "work",
+        "local-password",
+        "--recovery-code-file",
+        code_file.to_str().unwrap(),
+        "-o",
+        "json",
+    ]);
+    let listed = home.run(&["vault", "list", "-o", "json"]);
+
+    assert_eq!(removed.status.code(), Some(0), "{}", stderr(&removed));
+    assert_eq!(json_of(&removed)["locked_for_the_change"], true);
+    assert!(json_of(&listed)["vaults"][0]["session"].is_null());
 }
