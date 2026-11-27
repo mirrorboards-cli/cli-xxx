@@ -7,6 +7,11 @@ lines under its version, and the section becomes the notes of the GitHub release
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-27
+
+The first release of xxx, the new x that replaces x and xx: its shared layer and the commands
+of the program itself.
+
 ### Added
 
 - The shared layer of every command (cli-spec xxx.typ): exit codes 0, 1, 2 and 3; with `-o json`
@@ -25,3 +30,6 @@ lines under its version, and the section becomes the notes of the GitHub release
 - `xxx release publish <TAG> --identity <IDENTITY> [--vault <VAULT>] [--draft]`: GitHub Actions
   builds `xxx-macos-arm64` and `xxx-linux-x64`, the identity signs every archive, and the
   release is published. The vault's session must be open before the build.
+
+[Unreleased]: https://github.com/mirrorboards-cli/cli-xxx/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/mirrorboards-cli/cli-xxx/releases/tag/v0.1.0
