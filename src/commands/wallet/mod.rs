@@ -15,6 +15,7 @@ mod history;
 mod market;
 mod messages;
 mod rooms;
+mod storage;
 mod transactions;
 mod transfers;
 
@@ -65,6 +66,9 @@ pub enum Command {
 
     #[command(flatten)]
     Transfers(transfers::Command),
+
+    #[command(flatten)]
+    Storage(storage::Command),
 }
 
 impl Command {
@@ -80,6 +84,7 @@ impl Command {
             Self::Messages(command) => command.format(),
             Self::Rooms(command) => command.format(),
             Self::Transfers(command) => command.format(),
+            Self::Storage(command) => command.format(),
         };
 
         match format {
@@ -106,6 +111,7 @@ pub fn run(command: &Command) -> CommandResult {
         Command::Messages(command) => runtime.block_on(messages::run(command)),
         Command::Rooms(command) => runtime.block_on(rooms::run(command)),
         Command::Transfers(command) => runtime.block_on(transfers::run(command)),
+        Command::Storage(command) => runtime.block_on(storage::run(command)),
     }
 }
 

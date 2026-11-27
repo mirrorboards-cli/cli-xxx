@@ -98,7 +98,7 @@ lines under its version, and the section becomes the notes of the GitHub release
   `verify_signed_message`, `verify_encapsulated_message`),  and the 17 reads of data rooms, content cards and fee grants (`get_data_room_by_id`, …,
   `get_fee_grants_by_parent`, with `--limit` and `--start-id`).
 - `xxx wallet transfer|transfer2 <FROM> <TO> <AMOUNT> <ASSET> <MEMO>`, `sign_memo`, `read_memo` and
-  `sign_message`:
+  `sign_message`, `account_store_map`:
   the writes of the wallet take `--identity <IDENTITY>` (and `--vault`), the secret flags of the
   vault, which opens for the command only, and `--preview` in place of cli_wallet's
   `broadcast false`.
