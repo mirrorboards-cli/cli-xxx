@@ -1165,3 +1165,74 @@ fn what_nobody_could_answer_here_stops_creating_before_anything_is_made() {
     assert!(json_error(&no_sign_in).1.contains("--sign-in"));
     assert_eq!(stdout(&listed), "", "nothing was made");
 }
+
+#[test]
+fn deploy_and_sign_refuse_what_does_not_go_together_before_reaching_anything() {
+    let home = Home::new();
+    make_real_vault(&home, "work", &["infra"]);
+
+    let markdown_without_preview = home.run(&[
+        "mirrorboard",
+        "deploy",
+        ".",
+        "--identity",
+        "infra",
+        "-o",
+        "markdown",
+    ]);
+    let unknown_infra = home.run(&[
+        "mirrorboard",
+        "deploy",
+        ".",
+        "--identity",
+        "nobody",
+        "--preview",
+        "-o",
+        "json",
+    ]);
+    let secret_without_identity = home.run(&[
+        "deployment",
+        "sign",
+        "xsystem.acta.network/7K2F-9QXM-AC5T",
+        "--local-password-stdin",
+        "-o",
+        "json",
+    ]);
+
+    assert_eq!(markdown_without_preview.status.code(), Some(1));
+    assert!(stderr(&markdown_without_preview).contains("pull request comment of --preview"));
+    assert_eq!(json_error(&unknown_infra).0, "identity_not_found");
+    assert!(
+        json_error(&secret_without_identity)
+            .1
+            .contains("--identity")
+    );
+}
+
+#[test]
+fn started_as_the_provider_xxx_serves_it_and_prints_its_port_first() {
+    let home = Home::new();
+    let folder = home.path().join("plugins");
+    std::fs::create_dir_all(&folder).unwrap();
+    let provider = folder.join("pulumi-resource-mirrorboard");
+    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_xxx"), &provider).unwrap();
+
+    let mut served = Command::new(&provider)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut first_line = String::new();
+    BufReader::new(served.stdout.take().unwrap())
+        .read_line(&mut first_line)
+        .unwrap();
+    served.kill().unwrap();
+    let _ = served.wait();
+
+    let port: u16 = first_line
+        .trim()
+        .parse()
+        .expect("the first line is the port");
+    assert!(port > 0);
+}
