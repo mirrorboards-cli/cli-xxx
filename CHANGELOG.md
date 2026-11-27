@@ -97,6 +97,10 @@ lines under its version, and the section becomes the notes of the GitHub release
   `get_market_history`), `get_htlc`, and the verifiers of signed messages (`verify_message`,
   `verify_signed_message`, `verify_encapsulated_message`),  and the 17 reads of data rooms, content cards and fee grants (`get_data_room_by_id`, …,
   `get_fee_grants_by_parent`, with `--limit` and `--start-id`).
+- `xxx wallet transfer|transfer2 <FROM> <TO> <AMOUNT> <ASSET> <MEMO>`, `sign_memo` and `read_memo`:
+  the writes of the wallet take `--identity <IDENTITY>` (and `--vault`), the secret flags of the
+  vault, which opens for the command only, and `--preview` in place of cli_wallet's
+  `broadcast false`.
 
 ### Changed
 

@@ -16,17 +16,23 @@ mod market;
 mod messages;
 mod rooms;
 mod transactions;
+mod transfers;
 
 use anyhow::Context;
 use clap::{Args, Subcommand, ValueEnum};
 use graphene_chain_mirrornet_api::ChainApi;
 use mirrornet_xxx_cli::node::{self, NetworkArguments};
 use mirrornet_xxx_cli::output::{self as chain_output, Format as ChainFormat};
+use mirrornet_xxx_cli::read_options::ReadOptions;
+use mirrornet_xxx_cli::write::{self, Sent, WriteOptions};
 use serde_json::Value;
 
+use crate::identity::{ActingIdentityArgs, FoundIdentity, acting_line, find_acting_identity};
 use crate::network::{NetworkArgs, find_network, networks_file};
 use crate::outcome::{CommandError, CommandResult, Outcome};
 use crate::output::Format;
+use crate::secrets::VaultSecretArgs;
+use crate::session::CommandSessions;
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
@@ -56,6 +62,9 @@ pub enum Command {
 
     #[command(flatten)]
     Rooms(rooms::Command),
+
+    #[command(flatten)]
+    Transfers(transfers::Command),
 }
 
 impl Command {
@@ -70,6 +79,7 @@ impl Command {
             Self::Market(command) => command.format(),
             Self::Messages(command) => command.format(),
             Self::Rooms(command) => command.format(),
+            Self::Transfers(command) => command.format(),
         };
 
         match format {
@@ -95,6 +105,7 @@ pub fn run(command: &Command) -> CommandResult {
         Command::Market(command) => runtime.block_on(market::run(command)),
         Command::Messages(command) => runtime.block_on(messages::run(command)),
         Command::Rooms(command) => runtime.block_on(rooms::run(command)),
+        Command::Transfers(command) => runtime.block_on(transfers::run(command)),
     }
 }
 
@@ -125,11 +136,7 @@ pub struct WalletOutputArgs {
 impl WalletOutputArgs {
     /// Prints a method's result.
     pub fn print(&self, value: &Value) -> CommandResult {
-        let format = match self.format {
-            WalletFormat::Fields => ChainFormat::Fields,
-            WalletFormat::Json => ChainFormat::Json,
-        };
-        chain_output::print(value, format);
+        chain_output::print(value, self.chain_format());
 
         Ok(Outcome::Done)
     }
@@ -163,5 +170,97 @@ impl ReadArgs {
         let api = node::connect(&network).await?;
 
         Ok(api)
+    }
+}
+
+impl WalletOutputArgs {
+    /// The format as the chain layer takes it.
+    pub fn chain_format(&self) -> ChainFormat {
+        match self.format {
+            WalletFormat::Fields => ChainFormat::Fields,
+            WalletFormat::Json => ChainFormat::Json,
+        }
+    }
+}
+
+impl ReadArgs {
+    /// The network and the format, as the chain layer's writes take them.
+    pub fn read_options(&self) -> Result<ReadOptions, CommandError> {
+        let network = self.network_arguments()?;
+
+        Ok(ReadOptions {
+            network,
+            format: self.output.chain_format(),
+        })
+    }
+}
+
+/// The identity whose vault seals or opens something, without sending it: a locked vault opens
+/// for this command only.
+#[derive(Debug, Args)]
+pub struct IdentityArgs {
+    #[command(flatten)]
+    pub identity: ActingIdentityArgs,
+
+    #[command(flatten)]
+    pub secrets: VaultSecretArgs,
+}
+
+impl IdentityArgs {
+    /// The identity found in this computer's vaults, named on standard error.
+    pub fn find(&self) -> Result<FoundIdentity, CommandError> {
+        let vaults_directory = xkeys_session::vaults::default_directory()?;
+        let found = find_acting_identity(&self.identity, &vaults_directory)?;
+        eprintln!("{}", acting_line(&found, None));
+
+        Ok(found)
+    }
+
+    pub fn sessions(&self) -> CommandSessions<'_> {
+        CommandSessions {
+            secrets: &self.secrets,
+        }
+    }
+}
+
+/// What a method that changes the chain takes: the identity that signs, `--preview` in place of
+/// cli_wallet's `broadcast false`, the network and the format.
+#[derive(Debug, Args)]
+pub struct WriteArgs {
+    #[command(flatten)]
+    pub signer: IdentityArgs,
+
+    /// Show what would change, and change nothing
+    ///
+    /// The node prepares the transaction (its fees and reference block) and it is shown; no
+    /// vault opens and nothing is signed or sent, unless a memo has to be sealed.
+    #[arg(long)]
+    pub preview: bool,
+
+    #[command(flatten)]
+    pub read: ReadArgs,
+}
+
+impl WriteArgs {
+    /// The write options of the chain layer, with the identity found in this computer's vaults.
+    pub fn options(&self) -> Result<WriteOptions, CommandError> {
+        let found = self.signer.find()?;
+
+        Ok(WriteOptions {
+            identity: format!("{}/{}", found.vault, found.identity.label),
+            preview: self.preview,
+            read: self.read.read_options()?,
+        })
+    }
+
+    /// Prints what was sent: its transaction and block, or with `-o json` the transaction.
+    /// Nothing after `--preview`, which printed the prepared transaction.
+    pub fn print_sent(&self, sent: Option<&Sent>) -> CommandResult {
+        let Some(sent) = sent else {
+            return Ok(Outcome::Done);
+        };
+        write::print_sent(sent, self.read.output.chain_format())?;
+
+        Ok(Outcome::Done)
     }
 }
