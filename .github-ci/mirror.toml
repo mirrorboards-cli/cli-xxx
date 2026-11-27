@@ -1,5 +1,36 @@
 # Dependencies of the release build of xxx in CI (`mctl sync` in this directory), at their
-# workspace paths. Pin them to the current `main` before a release.
+# workspace paths: the closure `mctl graph` computes for cli-xxx. Pin them to the commits xxx was
+# built and tested with before a release.
+
+[[repositories]]
+git = "git@github.com:mirrorboards-cli/cli-runtime.git"
+path = "mirrorboards-core/mirrorboards-cli/cli-runtime"
+rev = "6b52380a5913615c8c45e0ed4bb7744f5e95201b"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-dev/dev-cli-xstacks.git"
+path = "mirrorboards-core/mirrorboards-dev/dev-cli-xstacks"
+rev = "d21b75965679870473068f045670cb40fd463c01"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-mirrornet/mirrornet-query-korea-api.git"
+path = "mirrorboards-core/mirrorboards-mirrornet/mirrornet-query-korea-api"
+rev = "b78a6eacbb7f1f935a4242534862ff10bc2db09b"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-mirrornet/mirrornet-rs.git"
+path = "mirrorboards-core/mirrorboards-mirrornet/mirrornet-rs"
+rev = "bc550cb921126c027536048a5527e408e0267669"
+
+[[repositories]]
+git = "git@github.com:open-graphene/open-graphene.git"
+path = "mirrorboards-core/mirrorboards-open-graphene/open-graphene"
+rev = "dc55a8088f40a62ba858f0e14a91da2d36665584"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xauth/xauth-korea-api.git"
+path = "mirrorboards-core/mirrorboards-xauth/xauth-korea-api"
+rev = "535a5ebf2757bce48aceb13befc7e2352486477a"
 
 [[repositories]]
 git = "git@github.com:mirrorboards-xkeys/xkeys-auth-rs.git"
@@ -12,11 +43,71 @@ path = "mirrorboards-core/mirrorboards-xkeys/xkeys-chain"
 rev = "7697087f03902e45685178bb57e11fc2a6ab3871"
 
 [[repositories]]
+git = "git@github.com:mirrorboards-xkeys/xkeys-cli.git"
+path = "mirrorboards-core/mirrorboards-xkeys/xkeys-cli"
+rev = "377f16e3a98f9c5fe16675e45d9a99fed80c3f1b"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xkeys/xkeys-core.git"
+path = "mirrorboards-core/mirrorboards-xkeys/xkeys-core"
+rev = "4a999d57f739b55f3a7de132a3327b417f273b83"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xkeys/xkeys-ctap.git"
+path = "mirrorboards-core/mirrorboards-xkeys/xkeys-ctap"
+rev = "6973bfa906de9518f0b83cc7fa9c256d7e3d0805"
+
+[[repositories]]
 git = "git@github.com:mirrorboards-xkeys/xkeys-format.git"
 path = "mirrorboards-core/mirrorboards-xkeys/xkeys-format"
 rev = "c461896e79181ac2ed1a6bc9ad059e345454613e"
 
 [[repositories]]
+git = "git@github.com:mirrorboards-xkeys/xkeys-korea-api.git"
+path = "mirrorboards-core/mirrorboards-xkeys/xkeys-korea-api"
+rev = "96788a34de9067be866027721e94e025f32e0a02"
+
+[[repositories]]
 git = "git@github.com:mirrorboards-xkeys/xkeys-session.git"
 path = "mirrorboards-core/mirrorboards-xkeys/xkeys-session"
 rev = "3696ae9175d96c724ebc8b8d504c55f3c38323a8"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xkeys/xkeys-xxx-cli.git"
+path = "mirrorboards-core/mirrorboards-xkeys/xkeys-xxx-cli"
+rev = "3e7f9739c77898e54d130b592cd07ab932c30536"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xmeta/xmeta-rust.git"
+path = "mirrorboards-core/mirrorboards-xmeta/xmeta-rust"
+rev = "f78d373d1ee553f5eaf552d37ccb7784d357c428"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xplatform/xplatform-korea-api.git"
+path = "mirrorboards-core/mirrorboards-xplatform/xplatform-korea-api"
+rev = "428657717aa2178ab0c05cf89505f54bc5e5f03b"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xsql/xsql-pages.git"
+path = "mirrorboards-core/mirrorboards-xsql/xsql-pages"
+rev = "c05df21e973e4b12f1997abc33809522c6bb9fc6"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xsql/xsql-protocol.git"
+path = "mirrorboards-core/mirrorboards-xsql/xsql-protocol"
+rev = "6614f5e8fa410fe3f1e0e34a16836e0a61a1aed2"
+
+[[repositories]]
+git = "git@github.com:mirrorboards/mirrorboard-xxx-cli.git"
+path = "mirrorboards-core/mirrorboards/mirrorboard-xxx-cli"
+rev = "defa1062cdbf77ef26ab78da35fbf0ea4dd29cac"
+
+[[repositories]]
+git = "git@github.com:mirrorboards/mirrorboards-mirrorboard-pulumi.git"
+path = "mirrorboards-core/mirrorboards/mirrorboards-mirrorboard-pulumi"
+rev = "8a8957a4ffe64f06a8322c4bcaa74e5c0bb1c009"
+
+[[repositories]]
+git = "git@github.com:pulumi-labs/pulumi-rust.git"
+path = "vendors/pulumi-labs/pulumi-rust"
+rev = "d62e9f213321befce6f870971e191c9f3946b967"

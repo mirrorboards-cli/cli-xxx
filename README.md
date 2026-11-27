@@ -43,7 +43,8 @@ Testy są trzech rodzajów:
 
 ## Instalacja
 
-Najnowsze wydanie z GitHuba (macOS na Apple Silicon od 15, Linux x64 z glibc od 2.36):
+Najnowsze wydanie z GitHuba (macOS na Apple Silicon od 15, Linux x64 z glibc od 2.36 i libfido2,
+w Debianie i Ubuntu `apt install libfido2-1`):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/mirrorboards-cli/cli-xxx/main/install.sh | sh
@@ -61,7 +62,11 @@ i `xxx-linux-x64.tar.gz`, każde z `.sha256` i `.sig`.
    i `Cargo.lock` dostają tę wersję. Przypięcia w `.github-ci/mirror.toml` idą na bieżący `main`
    zależności. Wszystko jest wypchnięte na `main`.
 2. Układ CI sprawdza się lokalnie: `git archive` każdego przypięcia do czystego katalogu,
-   `.github-ci/Cargo.toml` jako korzeń, a potem `scripts/build-release.sh` z `ROOT` na ten katalog.
+   `.github-ci/Cargo.toml` jako korzeń, a potem `cargo check --locked` z czystym `CARGO_TARGET_DIR`.
+   Przypięcia to domknięcie, które liczy `mctl graph mirrorboards-core/mirrorboards-cli/cli-xxx`.
+   Archiwa budują `scripts/build-release-macos.sh` (libfido2 statycznie, z Homebrew) i
+   `scripts/build-release-linux.sh` (w `rust:1.99-bookworm`). Oba kładą w archiwum `xxx`,
+   `pulumi-language-rust` z przypiętego pulumi-rust i `pulumi.toml` z mirrorboard-xxx-cli.
 3. Suchy przebieg: `gh workflow run release.yml -R mirrorboards-cli/cli-xxx -f version=vX.Y.Z
    -f draft=false` buduje oba archiwa jako artefakty i nie tworzy wydania.
 4. Skarbiec klucza wydań jest otwarty (`xx vault unlock xx-releases`), a potem

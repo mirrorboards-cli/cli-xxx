@@ -27,6 +27,10 @@ const REPOSITORY_OWNER: &str = "mirrorboards-cli";
 const REPOSITORY_NAME: &str = "cli-xxx";
 const PROGRAM: &str = "xxx";
 
+/// Pulumi's Rust language host, which a release carries beside xxx and `mirrorboard deploy` puts
+/// first in Pulumi's PATH. Releases before 0.2.0 carry xxx alone.
+const LANGUAGE_HOST: &str = "pulumi-language-rust";
+
 pub const EXAMPLES: &str = "Examples:
   xxx update
   xxx update --check
@@ -165,6 +169,46 @@ fn install(release: &Release, asset_name: &str) -> Result<()> {
         }
     })?;
 
+    let carries_language_host = Extract::from_source(&archive)
+        .archive(ArchiveKind::Tar(Some(Compression::Gz)))
+        .extract_file(work.path(), LANGUAGE_HOST)
+        .is_ok();
+    if carries_language_host {
+        let program = std::env::current_exe().context("the path of this program is unknown")?;
+        put_beside(&work.path().join(LANGUAGE_HOST), &program)
+            .with_context(|| format!("xxx was updated, but {LANGUAGE_HOST} beside it was not"))?;
+    }
+
+    Ok(())
+}
+
+/// Puts `file` beside `program` under its own name. It is copied in under another name and
+/// renamed, so a failure leaves the one there whole, and a running copy keeps its own file.
+fn put_beside(file: &Path, program: &Path) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let name = file
+        .file_name()
+        .with_context(|| format!("{} has no file name", file.display()))?
+        .to_string_lossy()
+        .into_owned();
+    let destination = program.with_file_name(&name);
+    let incoming = program.with_file_name(format!(".{name}.incoming"));
+
+    std::fs::copy(file, &incoming).map_err(|error| {
+        let denied = error.kind() == std::io::ErrorKind::PermissionDenied;
+        match denied {
+            true => anyhow::anyhow!(
+                "{name} cannot be written beside this program, without rights there: sudo xxx update"
+            ),
+            false => anyhow::anyhow!("cannot write {}: {error}", incoming.display()),
+        }
+    })?;
+    std::fs::set_permissions(&incoming, std::fs::Permissions::from_mode(0o755))
+        .with_context(|| format!("cannot make {} runnable", incoming.display()))?;
+    std::fs::rename(&incoming, &destination)
+        .with_context(|| format!("cannot put {name} in place of {}", destination.display()))?;
+
     Ok(())
 }
 
@@ -237,6 +281,26 @@ mod tests {
 
         assert!(check_sha256(&archive, right.as_bytes()).is_ok());
         assert!(check_sha256(&archive, b"0000  xxx.tar.gz").is_err());
+    }
+
+    #[test]
+    fn the_language_host_goes_beside_the_program_in_place_of_the_old_one() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let installed = tempfile::tempdir().unwrap();
+        let unpacked = tempfile::tempdir().unwrap();
+        let program = installed.path().join("xxx");
+        std::fs::write(&program, b"xxx").unwrap();
+        std::fs::write(installed.path().join(LANGUAGE_HOST), b"old host").unwrap();
+        let new_host = unpacked.path().join(LANGUAGE_HOST);
+        std::fs::write(&new_host, b"new host").unwrap();
+
+        put_beside(&new_host, &program).unwrap();
+
+        let beside = installed.path().join(LANGUAGE_HOST);
+        assert_eq!(std::fs::read(&beside).unwrap(), b"new host");
+        let mode = std::fs::metadata(&beside).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o755);
     }
 
     #[test]

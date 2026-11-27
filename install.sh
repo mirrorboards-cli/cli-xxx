@@ -11,6 +11,8 @@
 # names this archive.
 #
 # xxx lives beside xx: this script leaves xx, and git's helper git-remote-xgit, as they are.
+#
+# On Linux xxx needs glibc 2.36 or newer and libfido2 (Debian, Ubuntu: apt install libfido2-1).
 set -eu
 
 repository="mirrorboards-cli/cli-xxx"
@@ -59,9 +61,9 @@ fi
 
 tar -xzf "$work/$asset" -C "$work"
 
-# A program that does not start here is not installed, e.g. on a Linux older than glibc 2.36.
+# A program that does not start here is not installed, e.g. on Linux without libfido2.
 if ! "$work/xxx" version > /dev/null 2>&1; then
-  echo "xxx does not run on this computer; on Linux it needs glibc 2.36 or newer:" >&2
+  echo "xxx does not run on this computer; on Linux it needs glibc 2.36 or newer and libfido2 (Debian, Ubuntu: apt install libfido2-1):" >&2
   "$work/xxx" version >&2 || true
   exit 1
 fi
@@ -76,6 +78,11 @@ if [ -z "$folder" ]; then
 fi
 mkdir -p "$folder"
 install -m 0755 "$work/xxx" "$folder/xxx"
+# Pulumi's Rust language host, which xxx mirrorboard deploy runs Pulumi with; releases before
+# 0.2.0 carry xxx alone.
+if [ -f "$work/pulumi-language-rust" ]; then
+  install -m 0755 "$work/pulumi-language-rust" "$folder/pulumi-language-rust"
+fi
 echo "xxx installed in $folder/xxx: $("$folder/xxx" version)"
 
 # Tab completion for the shell the person logs in with. The shell asks xxx at every Tab, so the

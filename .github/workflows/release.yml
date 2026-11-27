@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "The release's tag, e.g. v0.1.0; cli-xxx/Cargo.toml must carry the same version"
+        description: "The release's tag, e.g. v0.2.0; cli-xxx/Cargo.toml must carry the same version"
         required: true
       draft:
         description: "Draft the release; false keeps the archives as the run's artifacts only"
@@ -27,15 +27,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: cli-xxx
-
-      - name: Check the version
-        working-directory: cli-xxx
-        run: |
-          crate="v$(grep -m1 '^version' Cargo.toml | cut -d '"' -f 2)"
-          if [ "$crate" != "${{ inputs.version }}" ]; then
-            echo "Cargo.toml says $crate, the release is ${{ inputs.version }}" >&2
-            exit 1
-          fi
 
       - name: Setup SSH key file for mctl
         run: |
@@ -57,7 +48,9 @@ jobs:
         run: mctl sync
 
       - name: Lay out the workspace
-        # cli-xxx reaches its dependencies by path, as in the workspace: put it beside them.
+        # cli-xxx reaches its dependencies by path, as in the workspace: put it beside them. mctl
+        # lays them out under their top directories (mirrorboards-core, vendors), so every
+        # directory it made moves.
         run: |
           mkdir -p workspace
           for synced in cli-xxx/.github-ci/*/; do
@@ -86,14 +79,29 @@ jobs:
       - name: Unpack the workspace
         run: mkdir -p workspace && tar -xzf workspace.tar.gz -C workspace
 
+      - name: Check the version
+        working-directory: workspace/mirrorboards-core/mirrorboards-cli/cli-xxx
+        run: |
+          crate="v$(grep -m1 '^version' Cargo.toml | cut -d '"' -f 2)"
+          if [ "$crate" != "${{ inputs.version }}" ]; then
+            echo "Cargo.toml says $crate, the release is ${{ inputs.version }}" >&2
+            exit 1
+          fi
+
       - uses: dtolnay/rust-toolchain@stable
+
+      # Pulumi's Rust language host, built beside xxx (PT-4 of cli-spec xx.typ).
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: workspace/vendors/pulumi-labs/pulumi-rust/pulumi-language-rust/go.mod
+          cache: false
 
       - name: Build
         env:
           VERSION: ${{ inputs.version }}
         run: |
           ROOT="$GITHUB_WORKSPACE/workspace" WORK="$GITHUB_WORKSPACE/xxx-release" \
-            workspace/mirrorboards-core/mirrorboards-cli/cli-xxx/scripts/build-release.sh
+            workspace/mirrorboards-core/mirrorboards-cli/cli-xxx/scripts/build-release-macos.sh
 
       - uses: actions/upload-artifact@v4
         with:
@@ -116,6 +124,21 @@ jobs:
       - name: Unpack the workspace
         run: mkdir -p workspace && tar -xzf workspace.tar.gz -C workspace
 
+      - name: Check the version
+        working-directory: workspace/mirrorboards-core/mirrorboards-cli/cli-xxx
+        run: |
+          crate="v$(grep -m1 '^version' Cargo.toml | cut -d '"' -f 2)"
+          if [ "$crate" != "${{ inputs.version }}" ]; then
+            echo "Cargo.toml says $crate, the release is ${{ inputs.version }}" >&2
+            exit 1
+          fi
+
+      # Pulumi's Rust language host, built beside xxx (PT-4 of cli-spec xx.typ).
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: workspace/vendors/pulumi-labs/pulumi-rust/pulumi-language-rust/go.mod
+          cache: false
+
       # In a container the expressions name the runner's paths; the shell's variables name the
       # container's.
       - name: Build
@@ -123,7 +146,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           ROOT="$GITHUB_WORKSPACE/workspace" WORK="$GITHUB_WORKSPACE/xxx-release" \
-            workspace/mirrorboards-core/mirrorboards-cli/cli-xxx/scripts/build-release.sh
+            workspace/mirrorboards-core/mirrorboards-cli/cli-xxx/scripts/build-release-linux.sh
 
       - uses: actions/upload-artifact@v4
         with:
