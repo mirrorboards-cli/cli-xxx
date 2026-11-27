@@ -1,0 +1,72 @@
+//! `xxx stack configure <PATH>`: the stacks of a directory get the configuration their group's
+//! `deploy.yaml` asks for. Missing stacks are created and only missing values are asked for, at
+//! the terminal; what is written is committed and pushed. `--preview` reports what is missing.
+
+use std::path::PathBuf;
+
+use clap::Args;
+use serde::Serialize;
+use xstacks_xxx_cli::target::Target;
+
+use super::PassphraseKeyArgs;
+use crate::outcome::{CommandResult, Outcome};
+use crate::output::{Format, OutputArgs, print_json};
+
+pub const EXAMPLES: &str = "Examples:
+  xxx stack configure . --identity infra --preview
+  xxx stack configure mirrornet-platform-xsystem --identity infra";
+
+#[derive(Debug, Args)]
+pub struct Arguments {
+    /// A directory of the platform: a stack (Pulumi.yaml), a group (deploy.yaml) or the
+    /// platform's root (platform.yaml)
+    #[arg(value_name = "PATH")]
+    path: PathBuf,
+
+    #[command(flatten)]
+    key: PassphraseKeyArgs,
+
+    /// Show what would change, and change nothing
+    ///
+    /// Reports which values are missing; creates no stack and asks nothing.
+    #[arg(long)]
+    preview: bool,
+
+    #[command(flatten)]
+    pub(super) output: OutputArgs,
+}
+
+/// What `-o json` prints once every value is there.
+#[derive(Debug, Serialize)]
+struct Configured {
+    platform: String,
+    groups: Vec<String>,
+    preview: bool,
+}
+
+pub(super) fn run(arguments: &Arguments) -> CommandResult {
+    let target = Target::of_path(&arguments.path)?;
+    let session = arguments.key.unlock(&target.platform)?;
+
+    xstacks_xxx_cli::configure::configure(&session, &target, arguments.preview)?;
+
+    let configured = Configured {
+        platform: target.platform.name().to_owned(),
+        groups: target
+            .groups
+            .iter()
+            .map(|group| group.name.clone())
+            .collect(),
+        preview: arguments.preview,
+    };
+    match arguments.output.format {
+        Format::Json => print_json(&configured)?,
+        Format::Text => println!(
+            "{}: every value of {} is there",
+            configured.platform,
+            configured.groups.join(", ")
+        ),
+    }
+
+    Ok(Outcome::Done)
+}

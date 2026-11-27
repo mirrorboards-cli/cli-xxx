@@ -71,10 +71,24 @@ lines under its version, and the section becomes the notes of the GitHub release
   `xx.as`, `xx.network`), so a clone of xx works with xxx. `git upload` takes `--message` only
   (in xx also `-m`: only `-o` has a short name). The link `git-remote-xgit` points to one program
   at a time; only `xxx git install` turns it from xx to xxx.
+- `xxx stack init|deploy|configure|destroy|env <PATH>`, on xstacks-xxx-cli and the engine of
+  xstacks: the object is a directory, a stack (`Pulumi.yaml`), a group (`deploy.yaml`) or a whole
+  platform (`platform.yaml`), so `--all`, `--stack` and a group's name of `xstacks` are gone. The
+  passphrase opens with the XKeys slot of `--identity`, its vault opened for the command only, or
+  with `--slot-password-stdin|-file` (in xx `--password-*`); `PULUMI_CONFIG_PASSPHRASE` is never
+  read. `stack deploy --preview` is `xx stacks preview`, `stack configure --preview` is
+  `configure --check`; `destroy` asks to type what goes, or `--yes`.
+- `xxx stack passphrase add <IDENTITY> [PATH]`, `list` and `remove <IDENTITY>`: the XKeys slots
+  of a stack's passphrase, of a platform or of a mirrorboard instance (in xx `mirrorboard
+  passphrase add`); the new identity's vault opens for the command only.
+- `xxx stack lock delete <STACK>` (in xstacks `unlock`): the lock a stopped run left on a stack's
+  state, after its path is typed, or `--yes`.
 
 ### Changed
 
 - A locked vault and an outdated session now name `xxx vault unlock` and `xxx vault lock`.
+- `--preview` reads the same in every command: "Show what would change, and change nothing"; what
+  a preview of `mirrorboard deploy` shows moved to its longer help.
 
 ## [0.1.0] - 2026-11-27
 

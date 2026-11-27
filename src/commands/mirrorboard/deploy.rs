@@ -54,8 +54,10 @@ pub struct DeployArguments {
     #[arg(long, value_name = "DURATION", default_value = "10m", value_parser = parse_wait)]
     wait: Duration,
 
-    /// Show what would change and whose signatures it would wait for; file no proposal, deploy
-    /// and commit nothing
+    /// Show what would change, and change nothing
+    ///
+    /// Shows whose signatures the deployment would wait for; files no proposal, deploys and
+    /// commits nothing.
     #[arg(long)]
     preview: bool,
 

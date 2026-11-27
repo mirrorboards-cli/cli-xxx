@@ -8,8 +8,8 @@ use std::process::ExitCode;
 use clap::{CommandFactory, Parser, Subcommand};
 
 use crate::commands::{
-    billing, completion, deployment, git, identity, mirrorboard, release, sql, update, vault,
-    version,
+    billing, completion, deployment, git, identity, mirrorboard, release, sql, stack, update,
+    vault, version,
 };
 use crate::outcome::{CommandError, CommandResult, EXIT_FAILED};
 use crate::output::Format;
@@ -51,6 +51,10 @@ enum Command {
     #[command(subcommand, disable_help_subcommand = true)]
     Sql(sql::Command),
 
+    /// Pulumi platforms and the passphrase slots of stacks: init, deploy, configure, destroy
+    #[command(subcommand, disable_help_subcommand = true)]
+    Stack(stack::Command),
+
     /// What XBilling charges your account: usage, a room, the dues of a day, records, settlements
     #[command(subcommand, disable_help_subcommand = true)]
     Billing(billing::Command),
@@ -82,6 +86,7 @@ impl Command {
             Self::Deployment(command) => command.output_format(),
             Self::Git(command) => command.output_format(),
             Self::Sql(command) => command.output_format(),
+            Self::Stack(command) => command.output_format(),
             Self::Billing(command) => command.output_format(),
             Self::Release(command) => command.output_format(),
             Self::Update(arguments) => arguments.output.format,
@@ -177,6 +182,7 @@ fn run(command: &Command) -> CommandResult {
         Command::Deployment(command) => deployment::run(command),
         Command::Git(command) => git::run(command),
         Command::Sql(command) => sql::run(command),
+        Command::Stack(command) => stack::run(command),
         Command::Billing(command) => billing::run(command),
         Command::Release(command) => release::run(command),
         Command::Update(arguments) => update::run(arguments),

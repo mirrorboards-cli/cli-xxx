@@ -741,6 +741,7 @@ dependencies = [
  "jiff",
  "libc",
  "mirrorboard-xxx-cli",
+ "mirrorboards-xstacks",
  "reqwest",
  "self_update",
  "serde",
@@ -755,6 +756,7 @@ dependencies = [
  "xkeys-session",
  "xkeys-xxx-cli",
  "xsql-xxx-cli",
+ "xstacks-xxx-cli",
  "zeroize",
 ]
 
@@ -6015,6 +6017,21 @@ dependencies = [
  "xsql-core",
  "xsql-protocol",
  "zeroize",
+]
+
+[[package]]
+name = "xstacks-xxx-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "mirrorboard-xxx-cli",
+ "mirrorboards-xstacks",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tokio",
+ "xkeys-session",
+ "xkeys-xxx-cli",
 ]
 
 [[package]]

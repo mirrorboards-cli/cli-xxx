@@ -59,6 +59,10 @@ xbilling-xxx-cli = { path = "../../mirrorboards-xbilling/xbilling-xxx-cli" }
 # The mirrorboard and deployment flows: XSystem, the instance's .stacks, the pinned Pulumi, and the
 # provider's library this program serves as pulumi-resource-mirrorboard.
 mirrorboard-xxx-cli = { path = "../../mirrorboards/mirrorboard-xxx-cli" }
+# The stack flows: what a path names, the passphrase and its slots, deploy, preview, configure,
+# destroy, env; and the engine of xstacks they run on.
+xstacks-xxx-cli = { path = "../../mirrorboards-dev/xstacks-xxx-cli" }
+mirrorboards-xstacks = { path = "../../mirrorboards-dev/dev-cli-xstacks" }
 # The vault and identity flows: what opens a vault, its session, locking, the vaults here.
 xkeys-xxx-cli = { path = "../../mirrorboards-xkeys/xkeys-xxx-cli" }
 zeroize = "1"
