@@ -59,6 +59,8 @@ pub fn command_tree() -> clap::Command {
 }
 
 pub fn main() -> ExitCode {
+    restore_default_sigpipe();
+
     // A Tab in the shell runs xxx with COMPLETE set: it answers with candidates and exits here.
     clap_complete::CompleteEnv::with_factory(|| completion::with_values(command_tree())).complete();
 
@@ -75,6 +77,16 @@ pub fn main() -> ExitCode {
 
             ExitCode::from(EXIT_FAILED)
         }
+    }
+}
+
+/// Rust ignores SIGPIPE, so `xxx … | head` would panic on the closed pipe. With the default
+/// action the process ends quietly when the reader goes away, like other Unix tools.
+fn restore_default_sigpipe() {
+    // SAFETY: restoring the default action of SIGPIPE at the start of the process, before any
+    // other thread exists.
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
     }
 }
 

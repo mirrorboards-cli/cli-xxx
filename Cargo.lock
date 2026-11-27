@@ -354,6 +354,7 @@ dependencies = [
  "clap_complete",
  "dialoguer",
  "hex",
+ "libc",
  "reqwest",
  "self_update",
  "serde",

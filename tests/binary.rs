@@ -137,6 +137,24 @@ fn version_prints_only_the_result_on_stdout() {
 }
 
 #[test]
+fn a_reader_that_goes_away_ends_the_program_quietly() {
+    let home = Home::new();
+    let mut program = Command::new(env!("CARGO_BIN_EXE_xxx"))
+        .args(["version", "-o", "json"])
+        .env("HOME", home.path())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+
+    // The reader closes the pipe before the program writes: as `xxx … | head -0`.
+    drop(program.stdout.take());
+    let output = program.wait_with_output().unwrap();
+
+    assert!(!stderr(&output).contains("panicked"), "{}", stderr(&output));
+}
+
+#[test]
 fn a_mistyped_command_exits_with_2_and_prints_nothing_on_stdout() {
     let home = Home::new();
 
