@@ -1,0 +1,24 @@
+# The production network of Mirrorboards, built into xxx: the Mirrornet mainnet and the
+# platform's services. Other networks are described in ~/.config/mirrorboards/networks.toml.
+
+[chain]
+# mirrornet_sdk::chain_ids::MAINNET, the SHA-256 of the genesis file.
+id = "93c660a55c33b12371cc65c257e5efb3f370a97a09c7991b20f2af07321ba148"
+node = "wss://node01.mirrornet.chainpool.online"
+query = "https://query.mirrornet.chainpool.online"
+key_prefix = "MBT"
+
+[services]
+xplatform = { url = "https://xplatform.mirrorboards.network" }
+xjobs = { url = "https://mirrorboards.xjobs.online" }
+xsql = { url = "https://xsql.mirrorboards.network" }
+# Rooms' git repositories; xgit:// addresses are built from it.
+xgit = { url = "https://xgit.mirrorboards.network" }
+# The System of lawyers and notaries; its registrar puts new identities on the chain, founds
+# company accounts and tops up MBT.
+xsystem = { url = "https://xsystem.acta.network" }
+# XAuth signs a person in, xkeys keeps the vaults.
+xauth = { url = "https://xauth.mirrorboards.network" }
+xkeys = { url = "https://xkeys.mirrorboards.network" }
+# XBilling: usage records, dues and settlements.
+xbilling = { url = "https://xbilling.mirrorboards.network" }

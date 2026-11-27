@@ -1,0 +1,95 @@
+//! The tree of commands of xxx, the dispatch, and the end of a run: the exit code and how a
+//! failure is shown. A command returns its outcome as a value ([`crate::outcome`]); this module
+//! only turns it into the exit code and prints the error, as text on standard error or, with
+//! `-o json`, as one object on standard output.
+
+use std::process::ExitCode;
+
+use clap::{CommandFactory, Parser, Subcommand};
+
+use crate::commands::{completion, release, update, version};
+use crate::outcome::{CommandError, CommandResult, EXIT_FAILED};
+use crate::output::Format;
+
+#[derive(Parser)]
+#[command(
+    name = "xxx",
+    about = "The command line of Mirrorboards",
+    disable_help_subcommand = true
+)]
+struct Arguments {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Releases of xxx: build, sign and publish one
+    #[command(subcommand, disable_help_subcommand = true)]
+    Release(release::Command),
+
+    /// Update xxx to its newest release, or to the release TAG
+    #[command(after_long_help = update::EXAMPLES)]
+    Update(update::Arguments),
+
+    /// Print the version of xxx
+    #[command(after_long_help = version::EXAMPLES)]
+    Version(version::Arguments),
+
+    /// Print the script that completes xxx at a Tab in your shell
+    #[command(after_long_help = completion::EXAMPLES)]
+    Completion(completion::Arguments),
+}
+
+impl Command {
+    /// The format a failure of the command is shown in: its `-o`.
+    fn output_format(&self) -> Format {
+        match self {
+            Self::Release(command) => command.output_format(),
+            Self::Update(arguments) => arguments.output.format,
+            Self::Version(arguments) => arguments.output.format,
+            Self::Completion(_) => Format::Text,
+        }
+    }
+}
+
+/// The tree of every command and flag of xxx, as clap describes it.
+pub fn command_tree() -> clap::Command {
+    Arguments::command()
+}
+
+pub fn main() -> ExitCode {
+    // A Tab in the shell runs xxx with COMPLETE set: it answers with candidates and exits here.
+    clap_complete::CompleteEnv::with_factory(|| completion::with_values(command_tree())).complete();
+
+    // A mistyped command ends here, with clap's message and the exit code 2.
+    let arguments = Arguments::parse();
+
+    let output_format = arguments.command.output_format();
+    let result = run(&arguments.command);
+
+    match result {
+        Ok(outcome) => outcome.exit_code(),
+        Err(error) => {
+            show_error(&error, output_format);
+
+            ExitCode::from(EXIT_FAILED)
+        }
+    }
+}
+
+fn run(command: &Command) -> CommandResult {
+    match command {
+        Command::Release(command) => release::run(command),
+        Command::Update(arguments) => update::run(arguments),
+        Command::Version(arguments) => version::run(arguments),
+        Command::Completion(arguments) => completion::run(arguments),
+    }
+}
+
+fn show_error(error: &CommandError, output_format: Format) {
+    match output_format {
+        Format::Json => println!("{}", error.to_json()),
+        Format::Text => eprintln!("xxx: {}", error.message),
+    }
+}

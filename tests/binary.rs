@@ -1,0 +1,296 @@
+//! The real program run as a person or CI runs it: its exit code, what goes to standard output
+//! and to standard error, the shape of `-o json` and of an error in JSON, and the behaviour
+//! without a terminal. Every run has a HOME of its own, so the vaults, sessions and networks of
+//! this computer are never touched. Standard input is empty, so there is never a terminal.
+
+use std::io::{BufRead, BufReader, Write};
+use std::os::unix::net::UnixListener;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+/// A HOME of its own, in /tmp: a socket's path must stay short.
+struct Home {
+    directory: tempfile::TempDir,
+}
+
+impl Home {
+    fn new() -> Self {
+        let directory = tempfile::Builder::new()
+            .prefix("xxx")
+            .tempdir_in("/tmp")
+            .unwrap();
+
+        Self { directory }
+    }
+
+    fn path(&self) -> &Path {
+        self.directory.path()
+    }
+
+    /// A vault whose catalog lists `identities`, as xkeys writes it beside the vault's file.
+    fn add_vault(&self, vault: &str, identities: &[&str]) {
+        let folder = self.path().join(".config/xkeys/vaults").join(vault);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("vault"), b"sealed").unwrap();
+
+        let mut catalog = String::new();
+        for (index, label) in identities.iter().enumerate() {
+            let entry = format!(
+                "[[identities]]\nid = \"{index:02}\"\nlabel = \"{label}\"\nprofile = \"graphene\"\ndefault = false\n\n"
+            );
+            catalog.push_str(&entry);
+        }
+        std::fs::write(folder.join("identities.toml"), catalog).unwrap();
+    }
+
+    /// The socket a session of `vault` listens on.
+    fn session_socket(&self, vault: &str) -> PathBuf {
+        let sessions = self.path().join(".xkeys/sessions");
+        std::fs::create_dir_all(&sessions).unwrap();
+
+        sessions.join(format!("{vault}.sock"))
+    }
+
+    fn run(&self, arguments: &[&str]) -> Output {
+        self.run_with(arguments, &[])
+    }
+
+    fn run_with(&self, arguments: &[&str], environment: &[(&str, &str)]) -> Output {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_xxx"));
+        command
+            .args(arguments)
+            .env("HOME", self.path())
+            .env_remove("XDG_CONFIG_HOME")
+            .env_remove("XDG_RUNTIME_DIR")
+            .env_remove("COMPLETE")
+            .stdin(Stdio::null());
+        for (name, value) in environment {
+            command.env(name, value);
+        }
+
+        command.output().unwrap()
+    }
+}
+
+fn stdout(output: &Output) -> String {
+    String::from_utf8(output.stdout.clone()).unwrap()
+}
+
+fn stderr(output: &Output) -> String {
+    String::from_utf8(output.stderr.clone()).unwrap()
+}
+
+/// The error object of `-o json`: (code, message).
+fn json_error(output: &Output) -> (String, String) {
+    let object: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let code = object["error"]["code"].as_str().unwrap().to_owned();
+    let message = object["error"]["message"].as_str().unwrap().to_owned();
+
+    (code, message)
+}
+
+/// A session of an older program for `vault`: it answers `status` and refuses every other
+/// request as one it does not know, as a session of xx does.
+fn serve_an_older_session(socket: PathBuf) -> std::thread::JoinHandle<()> {
+    let listener = UnixListener::bind(&socket).unwrap();
+
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let reader = BufReader::new(stream.try_clone().unwrap());
+
+            for line in reader.lines() {
+                let line = line.unwrap();
+                let answer = match line.contains(r#""op":"status""#) {
+                    true => {
+                        r#"{"version":2,"vault":"releases","locks_at":0,"pid":1,"program_version":"0.5.1"}"#
+                    }
+                    false => r#"{"version":2,"error":"unknown variant `describe_identity`"}"#,
+                };
+                writeln!(stream, "{answer}").unwrap();
+            }
+        }
+    })
+}
+
+#[test]
+fn version_prints_only_the_result_on_stdout() {
+    let home = Home::new();
+
+    let text = home.run(&["version"]);
+    let json = home.run(&["version", "-o", "json"]);
+
+    assert_eq!(text.status.code(), Some(0));
+    assert_eq!(
+        stdout(&text),
+        format!("xxx {}\n", env!("CARGO_PKG_VERSION"))
+    );
+    assert_eq!(stderr(&text), "");
+    let object: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    assert_eq!(
+        object,
+        serde_json::json!({
+            "program": "xxx",
+            "version": env!("CARGO_PKG_VERSION"),
+        })
+    );
+}
+
+#[test]
+fn a_mistyped_command_exits_with_2_and_prints_nothing_on_stdout() {
+    let home = Home::new();
+
+    let mistyped = home.run(&["verison"]);
+    let unknown_flag = home.run(&["version", "--version"]);
+
+    assert_eq!(mistyped.status.code(), Some(2));
+    assert_eq!(stdout(&mistyped), "");
+    assert!(
+        stderr(&mistyped).contains("'version'"),
+        "{}",
+        stderr(&mistyped)
+    );
+    assert_eq!(unknown_flag.status.code(), Some(2));
+}
+
+#[test]
+fn an_unknown_identity_is_an_error_in_text_on_stderr_and_in_json_on_stdout() {
+    let home = Home::new();
+    home.add_vault("work", &["kacper"]);
+
+    let text = home.run(&["release", "publish", "v0.1.0", "--identity", "releaser"]);
+    let json = home.run(&[
+        "release",
+        "publish",
+        "v0.1.0",
+        "--identity",
+        "releaser",
+        "-o",
+        "json",
+    ]);
+
+    assert_eq!(text.status.code(), Some(1));
+    assert_eq!(stdout(&text), "");
+    assert_eq!(
+        stderr(&text),
+        "xxx: no vault on this computer has the identity releaser\n"
+    );
+    assert_eq!(json.status.code(), Some(1));
+    assert_eq!(json_error(&json).0, "identity_not_found");
+    assert_eq!(stderr(&json), "");
+}
+
+#[test]
+fn an_identity_in_two_vaults_without_a_terminal_names_the_vaults_and_the_flag() {
+    let home = Home::new();
+    home.add_vault("old", &["releaser"]);
+    home.add_vault("releases", &["releaser"]);
+
+    let output = home.run(&[
+        "release",
+        "publish",
+        "v0.1.0",
+        "--identity",
+        "releaser",
+        "-o",
+        "json",
+    ]);
+
+    let (code, message) = json_error(&output);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(code, "vault_ambiguous");
+    assert!(message.contains("old, releases"), "{message}");
+    assert!(message.contains("--vault"), "{message}");
+}
+
+#[test]
+fn a_locked_vault_stops_the_command_after_the_line_of_who_acts() {
+    let home = Home::new();
+    home.add_vault("old", &["releaser"]);
+    home.add_vault("releases", &["releaser"]);
+
+    let output = home.run(&[
+        "release",
+        "publish",
+        "v0.1.0",
+        "--identity",
+        "releaser",
+        "--vault",
+        "releases",
+        "-o",
+        "json",
+    ]);
+
+    let (code, message) = json_error(&output);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(code, "vault_locked");
+    assert!(message.contains("xx vault unlock releases"), "{message}");
+    assert_eq!(stderr(&output), "as releaser (releases)\n");
+}
+
+#[test]
+fn a_session_of_an_older_program_is_left_open_and_named() {
+    let home = Home::new();
+    home.add_vault("releases", &["releaser"]);
+    let socket = home.session_socket("releases");
+    let _session = serve_an_older_session(socket.clone());
+
+    let output = home.run(&[
+        "release",
+        "publish",
+        "v0.1.0",
+        "--identity",
+        "releaser",
+        "-o",
+        "json",
+    ]);
+
+    let (code, message) = json_error(&output);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(code, "session_outdated");
+    assert!(message.contains("describe_identity"), "{message}");
+    assert!(message.contains("0.5.1"), "{message}");
+    assert!(socket.exists(), "the session's socket must stay");
+}
+
+#[test]
+fn tab_completion_offers_the_identities_and_vaults_of_this_computer() {
+    let home = Home::new();
+    home.add_vault("releases", &["releaser"]);
+    home.add_vault("work", &["kacper", "releaser"]);
+    let complete = [("COMPLETE", "fish")];
+
+    let identities = home.run_with(
+        &[
+            "--",
+            "xxx",
+            "release",
+            "publish",
+            "v0.1.0",
+            "--identity",
+            "",
+        ],
+        &complete,
+    );
+    let vaults = home.run_with(
+        &["--", "xxx", "release", "publish", "v0.1.0", "--vault", "w"],
+        &complete,
+    );
+
+    assert_eq!(stdout(&identities), "kacper\nreleaser\n");
+    assert_eq!(stdout(&vaults), "work\n");
+}
+
+#[test]
+fn completion_prints_a_script_that_asks_xxx() {
+    let home = Home::new();
+
+    let output = home.run(&["completion", "fish"]);
+
+    assert_eq!(output.status.code(), Some(0));
+    assert!(
+        stdout(&output).contains("COMPLETE=fish"),
+        "{}",
+        stdout(&output)
+    );
+}

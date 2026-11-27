@@ -1,0 +1,351 @@
+//! The rules of cli-spec xxx.typ, checked over the whole tree of commands: the names of flags,
+//! their case, the formats of `-o`, the examples of every command and help without decision
+//! ids. A new flag outside the lists below is a change of the lists, that is a decision of the
+//! owner, written into the command map first.
+
+use clap::{Arg, Command};
+
+/// The flags every command may take (NX-20).
+const SHARED_FLAGS: &[&str] = &[
+    "identity",
+    "vault",
+    "as",
+    "network",
+    "yes",
+    "preview",
+    "wait",
+    "no-wait",
+    "watch",
+    "local-password-stdin",
+    "local-password-file",
+    "pin-stdin",
+    "pin-file",
+    "recovery-code-stdin",
+    "recovery-code-file",
+    "slot-password-stdin",
+    "slot-password-file",
+];
+
+/// Flags of one command, accepted with it in the command map: (command, flag).
+const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] =
+    &[("xxx release publish", "draft"), ("xxx update", "check")];
+
+/// The formats of `-o` (NX-9); `name` only in a list.
+const SHARED_FORMATS: &[&str] = &["text", "json"];
+const LIST_FORMAT: &str = "name";
+
+/// Formats of one command, accepted with it in the command map: (command, format).
+const NAMED_FORMAT_EXCEPTIONS: &[(&str, &str)] = &[];
+
+/// A command with its full name, e.g. `xxx release publish`.
+struct Named<'a> {
+    name: String,
+    command: &'a Command,
+}
+
+fn every_command(command: &Command) -> Vec<Named<'_>> {
+    let mut named = Vec::new();
+    collect(command, command.get_name().to_owned(), &mut named);
+
+    named
+}
+
+fn collect<'a>(command: &'a Command, name: String, named: &mut Vec<Named<'a>>) {
+    for subcommand in command.get_subcommands() {
+        let sub_name = format!("{name} {}", subcommand.get_name());
+        collect(subcommand, sub_name, named);
+    }
+
+    named.push(Named { name, command });
+}
+
+fn is_leaf(command: &Command) -> bool {
+    command.get_subcommands().next().is_none()
+}
+
+fn flags(command: &Command) -> impl Iterator<Item = &Arg> {
+    command.get_arguments().filter(|arg| !arg.is_positional())
+}
+
+fn is_kebab_case(name: &str) -> bool {
+    let parts_are_words = name.split('-').all(|part| {
+        !part.is_empty()
+            && part
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+    });
+
+    !name.is_empty() && parts_are_words
+}
+
+/// Whether `text` names a decision, such as `NX-9` or `PX-12`: capitals, a hyphen, digits.
+fn names_a_decision(text: &str) -> bool {
+    let characters: Vec<char> = text.chars().collect();
+
+    for (index, character) in characters.iter().enumerate() {
+        if *character != '-' || index == 0 {
+            continue;
+        }
+
+        let capitals_before = characters[..index]
+            .iter()
+            .rev()
+            .take_while(|c| c.is_ascii_uppercase())
+            .count();
+        let digit_after = characters
+            .get(index + 1)
+            .is_some_and(|c| c.is_ascii_digit());
+
+        if (1..=4).contains(&capitals_before) && digit_after {
+            return true;
+        }
+    }
+
+    false
+}
+
+/// Every text of a command's help: its descriptions and those of its arguments.
+fn help_texts(command: &Command) -> Vec<String> {
+    let own = [
+        command.get_about(),
+        command.get_long_about(),
+        command.get_after_help(),
+        command.get_after_long_help(),
+    ];
+    let of_arguments = command
+        .get_arguments()
+        .flat_map(|arg| [arg.get_help(), arg.get_long_help()]);
+
+    own.into_iter()
+        .chain(of_arguments)
+        .flatten()
+        .map(|text| text.to_string())
+        .collect()
+}
+
+#[test]
+fn every_flag_is_shared_or_a_named_exception() {
+    let tree = cli_xxx::command_tree();
+    let mut refused = Vec::new();
+
+    for Named { name, command } in every_command(&tree) {
+        for arg in flags(command) {
+            let is_output = arg.get_short() == Some('o') && arg.get_long().is_none();
+            if is_output {
+                continue;
+            }
+
+            let Some(long) = arg.get_long() else {
+                refused.push(format!("{name}: -{:?} has no long name", arg.get_short()));
+                continue;
+            };
+            if arg.get_short().is_some() {
+                refused.push(format!(
+                    "{name}: --{long} has a short name; only -o has one"
+                ));
+            }
+
+            let shared = SHARED_FLAGS.contains(&long);
+            let named_exception = NAMED_FLAG_EXCEPTIONS.contains(&(name.as_str(), long));
+            if !shared && !named_exception {
+                refused.push(format!("{name}: --{long} is on no list"));
+            }
+        }
+    }
+
+    assert!(refused.is_empty(), "{refused:#?}");
+}
+
+#[test]
+fn commands_and_flags_are_kebab_case() {
+    let tree = cli_xxx::command_tree();
+    let mut refused = Vec::new();
+
+    for Named { name, command } in every_command(&tree) {
+        let under_wallet = name.starts_with("xxx wallet ");
+        if under_wallet {
+            continue;
+        }
+
+        if !is_kebab_case(command.get_name()) {
+            refused.push(name.clone());
+        }
+        for long in flags(command).filter_map(Arg::get_long) {
+            if !is_kebab_case(long) {
+                refused.push(format!("{name} --{long}"));
+            }
+        }
+    }
+
+    assert!(refused.is_empty(), "{refused:#?}");
+}
+
+#[test]
+fn output_takes_only_the_shared_formats() {
+    let tree = cli_xxx::command_tree();
+    let mut refused = Vec::new();
+
+    for Named { name, command } in every_command(&tree) {
+        let is_list = command.get_name() == "list";
+        let output = flags(command).find(|arg| arg.get_short() == Some('o'));
+        let Some(output) = output else {
+            continue;
+        };
+
+        for value in output.get_possible_values() {
+            let format = value.get_name();
+            let shared = SHARED_FORMATS.contains(&format);
+            let of_a_list = is_list && format == LIST_FORMAT;
+            let named_exception = NAMED_FORMAT_EXCEPTIONS.contains(&(name.as_str(), format));
+
+            if !shared && !of_a_list && !named_exception {
+                refused.push(format!("{name}: -o {format}"));
+            }
+        }
+
+        let default = output
+            .get_default_values()
+            .first()
+            .map(|value| value.to_string_lossy().into_owned());
+        if default.as_deref() != Some("text") {
+            refused.push(format!("{name}: -o is {default:?} by default, not text"));
+        }
+    }
+
+    assert!(refused.is_empty(), "{refused:#?}");
+}
+
+#[test]
+fn every_command_has_one_to_three_examples_of_itself() {
+    let tree = cli_xxx::command_tree();
+    let mut refused = Vec::new();
+
+    for Named { name, command } in every_command(&tree) {
+        if !is_leaf(command) {
+            continue;
+        }
+
+        let examples = command
+            .get_after_long_help()
+            .map(|text| text.to_string())
+            .unwrap_or_default();
+        let Some(calls) = examples.strip_prefix("Examples:\n") else {
+            refused.push(format!("{name}: no section Examples"));
+            continue;
+        };
+
+        let calls: Vec<&str> = calls.lines().collect();
+        if !(1..=3).contains(&calls.len()) {
+            refused.push(format!("{name}: {} examples", calls.len()));
+        }
+        let prefix = format!("{name} ");
+        for call in calls {
+            let call = call.trim_start();
+            let alone = call == name;
+            let with_arguments = call.starts_with(&prefix);
+            let inside_a_shell_line = call.contains(&format!("({prefix}"));
+            let calls_itself = alone || with_arguments || inside_a_shell_line;
+            if !calls_itself {
+                refused.push(format!(
+                    "{name}: the example `{call}` calls another command"
+                ));
+            }
+        }
+    }
+
+    assert!(refused.is_empty(), "{refused:#?}");
+}
+
+#[test]
+fn every_command_has_a_description_of_one_line() {
+    let tree = cli_xxx::command_tree();
+    let mut refused = Vec::new();
+
+    for Named { name, command } in every_command(&tree) {
+        let about = command.get_about().map(|text| text.to_string());
+
+        match about {
+            None => refused.push(format!("{name}: no description")),
+            Some(about) if about.contains('\n') => refused.push(format!("{name}: {about:?}")),
+            Some(_) => {}
+        }
+    }
+
+    assert!(refused.is_empty(), "{refused:#?}");
+}
+
+#[test]
+fn help_names_no_decisions() {
+    let tree = cli_xxx::command_tree();
+    let mut refused = Vec::new();
+
+    for Named { name, command } in every_command(&tree) {
+        for text in help_texts(command) {
+            if names_a_decision(&text) {
+                refused.push(format!("{name}: {text:?}"));
+            }
+        }
+    }
+
+    assert!(refused.is_empty(), "{refused:#?}");
+}
+
+#[test]
+fn a_shared_flag_reads_the_same_in_every_command() {
+    let tree = cli_xxx::command_tree();
+    let mut first_help: Vec<(String, String, String)> = Vec::new();
+    let mut refused = Vec::new();
+
+    for Named { name, command } in every_command(&tree) {
+        for arg in flags(command) {
+            let Some(long) = arg.get_long() else {
+                continue;
+            };
+            if !SHARED_FLAGS.contains(&long) {
+                continue;
+            }
+
+            let help = arg
+                .get_help()
+                .map(|text| text.to_string())
+                .unwrap_or_default();
+            let earlier = first_help.iter().find(|(flag, _, _)| flag == long);
+            match earlier {
+                Some((_, earlier_help, earlier_command)) if *earlier_help != help => {
+                    refused.push(format!("--{long}: {earlier_command} and {name} differ"));
+                }
+                Some(_) => {}
+                None => first_help.push((long.to_owned(), help, name.clone())),
+            }
+        }
+    }
+
+    assert!(refused.is_empty(), "{refused:#?}");
+}
+
+#[test]
+fn there_is_no_version_flag_and_no_help_command() {
+    let tree = cli_xxx::command_tree();
+    let mut refused = Vec::new();
+
+    for Named { name, command } in every_command(&tree) {
+        if flags(command).any(|arg| arg.get_long() == Some("version")) {
+            refused.push(format!("{name}: --version; `xxx version` is the one way"));
+        }
+
+        let help_subcommand_is_on = !command.is_disable_help_subcommand_set();
+        if !is_leaf(command) && help_subcommand_is_on {
+            refused.push(format!("{name}: a help command beside -h and --help"));
+        }
+    }
+
+    assert!(refused.is_empty(), "{refused:#?}");
+}
+
+#[test]
+fn a_decision_id_is_recognised_and_plain_words_are_not() {
+    assert!(names_a_decision("as PX-9 says"));
+    assert!(names_a_decision("(NX-15)"));
+    assert!(!names_a_decision("kebab-case and no-wait"));
+    assert!(!names_a_decision("e.g. v0.1.0, x-1"));
+}
