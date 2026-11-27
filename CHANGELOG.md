@@ -55,6 +55,8 @@ lines under its version, and the section becomes the notes of the GitHub release
   `mirrorboard withdraw`). A locked vault opens for the command only; the secret flags need
   `--identity`, since signing for every identity may open several vaults. The journal of signing
   is `~/.config/mirrorboards/deployment-sign/`; a signing begun with xx is finished with xx.
+- `xxx mirrorboard passphrase add <IDENTITY> [PATH] [--vault <VAULT>] [--stack <NAME>]` (in xx
+  `--identity <VAULT>/<IDENTITY>`): the identity is the object, not who acts.
 
 ### Changed
 
