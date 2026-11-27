@@ -55,6 +55,27 @@ impl Home {
         self.run_with(arguments, &[])
     }
 
+    /// Runs xxx with `input` on its standard input.
+    fn run_with_stdin(&self, arguments: &[&str], input: &str) -> Output {
+        let mut program = Command::new(env!("CARGO_BIN_EXE_xxx"))
+            .args(arguments)
+            .env("HOME", self.path())
+            .env_remove("XDG_CONFIG_HOME")
+            .env_remove("XDG_RUNTIME_DIR")
+            .env_remove("COMPLETE")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+
+        let mut stdin = program.stdin.take().unwrap();
+        stdin.write_all(input.as_bytes()).unwrap();
+        drop(stdin);
+
+        program.wait_with_output().unwrap()
+    }
+
     fn run_with(&self, arguments: &[&str], environment: &[(&str, &str)]) -> Output {
         let mut command = Command::new(env!("CARGO_BIN_EXE_xxx"));
         command
@@ -507,5 +528,135 @@ fn a_new_identity_in_one_of_two_vaults_without_a_terminal_needs_the_vault_flag()
     assert!(
         message.contains("home, work") && message.contains("--vault"),
         "{message}"
+    );
+}
+
+/// A vault made in another HOME and put in the file it syncs in, as CI gets it; gives back the
+/// file and the vault's recovery code.
+fn vault_in_a_file(name: &str) -> (Home, PathBuf, String) {
+    let elsewhere = Home::new();
+    let vaults_root = elsewhere.path().join(".config/xkeys/vaults");
+    let recovery_code = xkeys_xxx_cli::testing::make_vault(
+        &vaults_root,
+        name,
+        "a long local password",
+        &["deployer"],
+    )
+    .unwrap();
+    let file = xkeys_xxx_cli::testing::put_vault_in_file(
+        &vaults_root,
+        name,
+        "a long local password",
+        &elsewhere.path().join("shared"),
+    )
+    .unwrap();
+
+    (elsewhere, file, recovery_code)
+}
+
+#[test]
+fn ci_imports_the_vault_of_its_file_and_keeps_it_unlocked() {
+    let (_elsewhere, file, recovery_code) = vault_in_a_file("ci");
+    let home = Home::new();
+
+    let imported = home.run_with_stdin(
+        &[
+            "vault",
+            "import",
+            file.to_str().unwrap(),
+            "--sync",
+            "--recovery-code-stdin",
+            "--unlock-for",
+            "2m",
+            "-o",
+            "json",
+        ],
+        &format!("{recovery_code}\n"),
+    );
+    let listed = home.run(&["vault", "list", "-o", "json"]);
+    let identities = home.run(&["identity", "list", "-o", "name"]);
+    home.run(&["vault", "lock", "ci"]);
+
+    assert_eq!(imported.status.code(), Some(0), "{}", stderr(&imported));
+    let imported = json_of(&imported);
+    assert_eq!(imported["vault"], "ci");
+    assert_eq!(imported["synced"], true);
+    assert_eq!(
+        imported["portable_guards"],
+        serde_json::json!(["recovery-code"])
+    );
+    assert_eq!(imported["local_guards"], serde_json::json!([]));
+
+    let vault = &json_of(&listed)["vaults"][0];
+    assert!(vault["session"]["locks_at"].is_u64(), "{vault}");
+    let place = vault["sync"]["place"].as_str().unwrap();
+    assert!(
+        place.starts_with("file://") && place.ends_with("ci.xkeys"),
+        "{place}"
+    );
+    assert_eq!(stdout(&identities), "deployer\n");
+
+    let kept_codes = std::fs::read_dir(std::env::temp_dir())
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with("xxx-vault-import-")
+        })
+        .count();
+    assert_eq!(kept_codes, 0, "the kept recovery code is removed");
+}
+
+#[test]
+fn a_backup_is_imported_with_a_local_password_and_a_taken_name_is_refused() {
+    let (_elsewhere, file, recovery_code) = vault_in_a_file("work");
+    let home = Home::new();
+
+    let code_file = home.path().join("code");
+    std::fs::write(&code_file, format!("{recovery_code}\n")).unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&code_file, std::fs::Permissions::from_mode(0o600)).unwrap();
+
+    let imported = home.run_with_stdin(
+        &[
+            "vault",
+            "import",
+            file.to_str().unwrap(),
+            "--recovery-code-file",
+            code_file.to_str().unwrap(),
+            "--local-guard",
+            "password",
+            "--local-password-stdin",
+        ],
+        "a new local password\n",
+    );
+    let again = home.run(&[
+        "vault",
+        "import",
+        file.to_str().unwrap(),
+        "--recovery-code-file",
+        code_file.to_str().unwrap(),
+        "-o",
+        "json",
+    ]);
+
+    assert_eq!(imported.status.code(), Some(0), "{}", stderr(&imported));
+    assert!(
+        stdout(&imported).contains("local guards: local-password"),
+        "{}",
+        stdout(&imported)
+    );
+    assert!(
+        stdout(&imported).contains("only on this computer"),
+        "{}",
+        stdout(&imported)
+    );
+    assert_eq!(again.status.code(), Some(1));
+    assert!(
+        json_error(&again).1.contains("there is a vault work"),
+        "{:?}",
+        json_error(&again)
     );
 }

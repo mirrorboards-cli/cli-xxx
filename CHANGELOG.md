@@ -15,6 +15,11 @@ lines under its version, and the section becomes the notes of the GitHub release
   the secret flags of the local password, the YubiKey's PIN and the recovery code: the session
   of a vault, started in the background as xxx itself. Its flows are in xkeys-xxx-cli.
 - `xxx vault lock <VAULT>... | --all`: a vault's session locked now, whichever program opened it.
+- `xxx vault import <FILE> [NAME] [--sync] [--with <WAY>] [--local-guard <KIND>]
+  [--unlock-for <DURATION>]`, with the secret flags of the PIN, the recovery code and the new
+  local password: a vault brought in from a backup or from the file it syncs in, opened once by
+  a portable guard; with `--unlock-for` its session starts at once, as in CI, and a recovery code
+  read from standard input is kept only until the session has read it.
 - `xxx identity list [--vault <VAULT>] [-o json|name]`: the identities of this computer's vaults,
   read without a password.
 - `xxx identity create <NAME> [--vault <VAULT>]`, with the secret flags of `vault unlock`: an

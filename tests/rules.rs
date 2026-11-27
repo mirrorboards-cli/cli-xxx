@@ -37,6 +37,10 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     // Hidden: the session a background unlock starts is this program run again.
     ("xxx vault unlock", "serve-in-background"),
     ("xxx vault lock", "all"),
+    ("xxx vault import", "sync"),
+    ("xxx vault import", "with"),
+    ("xxx vault import", "local-guard"),
+    ("xxx vault import", "unlock-for"),
 ];
 
 /// The formats of `-o` (NX-9); `name` only in a list.
