@@ -61,6 +61,12 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     ("xxx mirrorboard deploy", "xsystem"),
     ("xxx mirrorboard deploy", "github"),
     ("xxx mirrorboard deploy", "only-when-signed"),
+    ("xxx git list", "branch"),
+    ("xxx git upload", "to"),
+    ("xxx git upload", "message"),
+    ("xxx git upload", "branch"),
+    ("xxx git clone", "skip-content"),
+    ("xxx git clone", "epoch"),
     ("xxx sql query", "database"),
     ("xxx sql query", "epoch"),
     ("xxx sql exec", "database"),
@@ -297,6 +303,11 @@ fn every_command_has_one_to_three_examples_of_itself() {
 
     for Named { name, command } in every_command(&tree) {
         if !is_leaf(command) {
+            continue;
+        }
+        // A hidden command is started by another program (git's helper and filter), not by a
+        // person, so its help shows no examples.
+        if command.is_hide_set() {
             continue;
         }
 

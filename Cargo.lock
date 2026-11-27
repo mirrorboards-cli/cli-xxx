@@ -750,6 +750,7 @@ dependencies = [
  "tokio",
  "toml 0.8.23",
  "xbilling-xxx-cli",
+ "xgit-xxx-cli",
  "xkeys-chain",
  "xkeys-session",
  "xkeys-xxx-cli",
@@ -5708,6 +5709,58 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "xkeys-xxx-cli",
+]
+
+[[package]]
+name = "xgit-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "cli-runtime",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "xgit-core",
+ "zeroize",
+]
+
+[[package]]
+name = "xgit-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "hex",
+ "hkdf",
+ "hmac",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
+ "xkeys-chain",
+ "xkeys-session",
+ "zeroize",
+]
+
+[[package]]
+name = "xgit-xxx-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "cli-runtime",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "xgit-cli",
+ "xgit-core",
+ "xkeys-session",
  "xkeys-xxx-cli",
 ]
 

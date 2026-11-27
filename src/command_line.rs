@@ -8,7 +8,8 @@ use std::process::ExitCode;
 use clap::{CommandFactory, Parser, Subcommand};
 
 use crate::commands::{
-    billing, completion, deployment, identity, mirrorboard, release, sql, update, vault, version,
+    billing, completion, deployment, git, identity, mirrorboard, release, sql, update, vault,
+    version,
 };
 use crate::outcome::{CommandError, CommandResult, EXIT_FAILED};
 use crate::output::Format;
@@ -41,6 +42,10 @@ enum Command {
     /// Deployments of mirrorboard instances: owners sign or refuse, infra withdraws
     #[command(subcommand, disable_help_subcommand = true)]
     Deployment(deployment::Command),
+
+    /// Rooms' git repositories: list and upload files, clone them for plain git
+    #[command(subcommand, disable_help_subcommand = true)]
+    Git(git::Command),
 
     /// Rooms' SQLite databases: query them, change them, export or snapshot them
     #[command(subcommand, disable_help_subcommand = true)]
@@ -75,6 +80,7 @@ impl Command {
             Self::Identity(command) => command.output_format(),
             Self::Mirrorboard(command) => command.output_format(),
             Self::Deployment(command) => command.output_format(),
+            Self::Git(command) => command.output_format(),
             Self::Sql(command) => command.output_format(),
             Self::Billing(command) => command.output_format(),
             Self::Release(command) => command.output_format(),
@@ -97,6 +103,12 @@ pub fn main() -> ExitCode {
     // link to this program, first in Pulumi's PATH. Nothing may be printed before the port.
     if started_as(mirrorboard_xxx_cli::tools::PROVIDER_PROGRAM) {
         return serve_mirrorboard_provider();
+    }
+
+    // Git starts the helper of xgit:// remotes by its name; `xxx git install` makes that name a
+    // link to this program. Its standard output belongs to git.
+    if started_as(git::HELPER_PROGRAM) {
+        return git::serve_as_git_remote_helper();
     }
 
     // Sessions this program starts report it by this version (`status`).
@@ -163,6 +175,7 @@ fn run(command: &Command) -> CommandResult {
         Command::Identity(command) => identity::run(command),
         Command::Mirrorboard(command) => mirrorboard::run(command),
         Command::Deployment(command) => deployment::run(command),
+        Command::Git(command) => git::run(command),
         Command::Sql(command) => sql::run(command),
         Command::Billing(command) => billing::run(command),
         Command::Release(command) => release::run(command),

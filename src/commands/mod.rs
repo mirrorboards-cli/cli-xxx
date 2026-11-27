@@ -3,6 +3,7 @@
 pub mod billing;
 pub mod completion;
 pub mod deployment;
+pub mod git;
 pub mod identity;
 pub mod mirrorboard;
 pub mod release;

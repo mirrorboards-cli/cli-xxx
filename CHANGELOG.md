@@ -65,6 +65,12 @@ lines under its version, and the section becomes the notes of the GitHub release
   `sql export <ROOM> <FILE> [--watch]` and `sql snapshot <ROOM>` (in xx `export --follow`), on
   xsql-xxx-cli: who acts as in billing, the vault opened for the command only. A query's rows are
   a framed table by default, `-o json` one object `{"rows": [...]}` (in xx an object per line).
+- `xxx git list <ROOM> [PATH] [-o name|json]` (in xx `git files`), `git upload`, `git clone`,
+  `git install`, `git retain` and `git objects fetch`, on xgit-xxx-cli, and xxx started as
+  `git-remote-xgit` serves git as its helper. Clones keep xx's git config keys (`xx.identity`,
+  `xx.as`, `xx.network`), so a clone of xx works with xxx. `git upload` takes `--message` only
+  (in xx also `-m`: only `-o` has a short name). The link `git-remote-xgit` points to one program
+  at a time; only `xxx git install` turns it from xx to xxx.
 
 ### Changed
 

@@ -1305,3 +1305,53 @@ fn sql_refuses_what_does_not_go_together_before_reaching_anything() {
     assert_eq!(statements_and_file.status.code(), Some(2));
     assert_eq!(no_statements.status.code(), Some(2));
 }
+
+#[test]
+fn git_refuses_what_does_not_go_together_before_reaching_anything() {
+    let home = Home::new();
+
+    let secret_without_identity = home.run(&[
+        "git",
+        "list",
+        "1.24.1",
+        "--local-password-stdin",
+        "-o",
+        "json",
+    ]);
+    let unknown_network = home.run(&[
+        "git",
+        "list",
+        "1.24.1",
+        "--network",
+        "testnet",
+        "-o",
+        "json",
+    ]);
+    let upload_of_nothing = home.run(&["git", "upload", "1.24.1"]);
+    let short_message = home.run(&["git", "upload", "1.24.1", "a.txt", "-m", "text"]);
+
+    assert!(
+        json_error(&secret_without_identity)
+            .1
+            .contains("--identity")
+    );
+    assert_eq!(json_error(&unknown_network).0, "network_not_found");
+    assert_eq!(upload_of_nothing.status.code(), Some(2));
+    assert_eq!(short_message.status.code(), Some(2));
+}
+
+#[test]
+fn git_starts_the_helper_by_its_name_and_says_how_git_runs_it() {
+    let home = Home::new();
+    let helper = home.path().join("git-remote-xgit");
+    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_xxx"), &helper).unwrap();
+
+    let started = std::process::Command::new(&helper)
+        .env("HOME", home.path())
+        .output()
+        .unwrap();
+
+    assert!(!started.status.success());
+    assert!(started.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&started.stderr).contains("git runs it for xgit:// remotes"));
+}
