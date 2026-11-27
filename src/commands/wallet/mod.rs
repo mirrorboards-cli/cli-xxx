@@ -11,6 +11,9 @@ mod accounts;
 mod assets;
 mod chain;
 mod governance;
+mod history;
+mod market;
+mod messages;
 mod transactions;
 
 use anyhow::Context;
@@ -40,6 +43,15 @@ pub enum Command {
 
     #[command(flatten)]
     Transactions(transactions::Command),
+
+    #[command(flatten)]
+    History(history::Command),
+
+    #[command(flatten)]
+    Market(market::Command),
+
+    #[command(flatten)]
+    Messages(messages::Command),
 }
 
 impl Command {
@@ -50,6 +62,9 @@ impl Command {
             Self::Assets(command) => command.format(),
             Self::Governance(command) => command.format(),
             Self::Transactions(command) => command.format(),
+            Self::History(command) => command.format(),
+            Self::Market(command) => command.format(),
+            Self::Messages(command) => command.format(),
         };
 
         match format {
@@ -71,6 +86,9 @@ pub fn run(command: &Command) -> CommandResult {
         Command::Assets(command) => runtime.block_on(assets::run(command)),
         Command::Governance(command) => runtime.block_on(governance::run(command)),
         Command::Transactions(command) => runtime.block_on(transactions::run(command)),
+        Command::History(command) => runtime.block_on(history::run(command)),
+        Command::Market(command) => runtime.block_on(market::run(command)),
+        Command::Messages(command) => runtime.block_on(messages::run(command)),
     }
 }
 

@@ -90,7 +90,12 @@ lines under its version, and the section becomes the notes of the GitHub release
   `get_account_name`, `get_full_account`, `list_accounts`, `list_account_balances`,
   `list_my_accounts`, `get_vesting_balances`, `get_account_storage`, `get_key_references`,
   `is_public_key_registered`), of assets, of witnesses and committee members, and of a signed
-  transaction (`get_transaction_id`, `serialize_transaction`, `get_transaction_signers`).
+  transaction (`get_transaction_id`, `serialize_transaction`, `get_transaction_signers`);
+  an account's history (`get_account_history`, `get_relative_account_history`,
+  `get_account_history_by_operations`), markets (`get_order_book`, `get_limit_orders`,
+  `get_account_limit_orders`, `get_call_orders`, `get_settle_orders`, `get_collateral_bids`,
+  `get_market_history`), `get_htlc`, and the verifiers of signed messages (`verify_message`,
+  `verify_signed_message`, `verify_encapsulated_message`).
 
 ### Changed
 
