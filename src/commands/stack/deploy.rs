@@ -15,7 +15,7 @@ use crate::output::{Format, OutputArgs, print_json};
 use crate::terminal::{self, YesArgs};
 
 pub const EXAMPLES: &str = "Examples:
-  xxx stack deploy . --identity infra --preview
+  xxx stack deploy . --preview
   xxx stack deploy mirrornet-platform-xsystem --identity infra
   xxx stack deploy . --slot-password-file ~/.config/paper --yes -o json";
 

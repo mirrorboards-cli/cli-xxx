@@ -168,6 +168,23 @@ fn a_platform_gets_its_passphrase_for_one_identity_and_its_slots_change_hands() 
         "init locks the vault it opened"
     );
 
+    // Without --identity, the one slot whose vault is on this computer opens the passphrase.
+    let apps = format!("{root_text}/apps");
+    let taken = home.run(&[
+        "stack",
+        "env",
+        &apps,
+        "--local-password-file",
+        infra_password.to_str().unwrap(),
+    ]);
+    assert!(
+        stderr(&taken).starts_with(
+            "as deployer (infra), the only XKeys slot of trial whose vault is on this computer\n"
+        ),
+        "{}",
+        stderr(&taken)
+    );
+
     // The passphrase opens only with a slot whose vault's session runs.
     let ci_password = ci_password.to_str().unwrap();
     let refused = home.run(&[
@@ -244,6 +261,19 @@ fn a_platform_gets_its_passphrase_for_one_identity_and_its_slots_change_hands() 
     assert_eq!(
         stdout(&names),
         "xkeys:ci/ci-deployer\nxkeys:infra/deployer\n"
+    );
+
+    // With two slots whose vaults are here, only a terminal or --identity chooses.
+    let two_here = home.run(&["stack", "env", &apps, "-o", "json"]);
+    let (code, message) = json_error(&two_here);
+    assert_eq!(code, "answer_needed");
+    assert!(
+        message.contains("are ci/ci-deployer, infra/deployer. Which one opens the passphrase?"),
+        "{message}"
+    );
+    assert!(
+        message.contains("--identity <IDENTITY> answers it"),
+        "{message}"
     );
 
     // A slot is removed by its identity's name; the last one stays.

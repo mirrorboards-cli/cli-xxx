@@ -4,7 +4,9 @@
 //! `xstacks_xxx_cli`, on the engine of xstacks.
 //!
 //! The passphrase opens with the XKeys slot of `--identity`, whose vault opens for the command
-//! when it is locked, or with a slot's password (`--slot-password-stdin|-file`).
+//! when it is locked, or with a slot's password (`--slot-password-stdin|-file`). Without either,
+//! the command takes the one slot whose vault is on this computer, and names it; when several
+//! are, the person chooses at a terminal.
 
 mod configure;
 mod deploy;
@@ -20,13 +22,14 @@ use anyhow::Context;
 use clap::{Args, Subcommand};
 use mirrorboards_xstacks::library::{Platform, Session};
 use mirrorboards_xstacks::xkeys_slot::{SecretString, VaultIdentity};
-use xstacks_xxx_cli::passphrase::{PassphraseKey, unlock};
+use xstacks_xxx_cli::passphrase::{PassphraseKey, slots_on_this_computer, unlock};
 
 use crate::identity::{ActingIdentityArgs, FoundIdentity, acting_line, find_acting_identity};
 use crate::outcome::{CommandError, CommandResult, ErrorCode};
 use crate::output::Format;
 use crate::secrets::{SlotPasswordArgs, VaultSecretArgs, read_secret};
 use crate::session::{CommandSessions, session_error};
+use crate::terminal;
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
@@ -91,7 +94,12 @@ pub fn run(command: &Command) -> CommandResult {
 #[derive(Debug, Args)]
 pub struct PassphraseKeyArgs {
     /// The identity that acts, by its name; xxx finds its vault on this computer
-    #[arg(long, value_name = "IDENTITY", help_heading = "Identity")]
+    #[arg(
+        long,
+        value_name = "IDENTITY",
+        help_heading = "Identity",
+        long_help = "The identity that acts, by its name; xxx finds its vault on this computer.\n\nWithout it and a slot's password, xxx takes the one XKeys slot whose vault is on this computer and names it; when several vaults here have one, it asks at a terminal, and without a terminal --identity answers."
+    )]
     identity: Option<String>,
 
     /// The vault, when more than one vault on this computer could be meant
@@ -111,9 +119,9 @@ pub struct PassphraseKeyArgs {
 }
 
 impl PassphraseKeyArgs {
-    /// The key the flags give. An identity is found in this computer's vaults and named on
-    /// standard error; a slot's password is read now.
-    fn key(&self) -> Result<PassphraseKey, CommandError> {
+    /// The key the flags give, or the slot of `platform` this computer has when they give none.
+    /// An identity is named on standard error; a slot's password is read now.
+    fn key(&self, platform: &Platform) -> Result<PassphraseKey, CommandError> {
         let slot_password = self.slot_password.source();
         let vault_secrets_given = !self.secrets.given_sources().is_empty();
 
@@ -138,22 +146,63 @@ impl PassphraseKeyArgs {
 
                 Ok(PassphraseKey::Identity(vault_identity(&found)?))
             }
-            (None, None) => Err(CommandError::new(
-                ErrorCode::AnswerNeeded,
-                "say what opens the passphrase: --identity <IDENTITY> with an XKeys slot of it, or --slot-password-stdin|--slot-password-file",
-            )),
+            (None, None) => {
+                let who = slot_identity_here(platform)?;
+
+                Ok(PassphraseKey::Identity(who))
+            }
         }
     }
 
     /// The platform's passphrase opened with the key, and checked.
     fn unlock<'a>(&self, platform: &'a Platform) -> Result<Session<'a>, CommandError> {
-        let key = self.key()?;
+        let key = self.key(platform)?;
         let sessions = CommandSessions {
             secrets: &self.secrets,
         };
 
         unlock(platform, &key, &sessions).map_err(session_error)
     }
+}
+
+/// The identity of the platform's one XKeys slot whose vault is on this computer, named on
+/// standard error. When several vaults here have a slot, the person chooses at a terminal, and
+/// without one `--identity` answers.
+fn slot_identity_here(platform: &Platform) -> Result<VaultIdentity, CommandError> {
+    let vaults_directory = xkeys_session::vaults::default_directory()?;
+    let mut identities = slots_on_this_computer(platform, &vaults_directory)?;
+    let name = platform.name();
+
+    if identities.is_empty() {
+        return Err(CommandError::new(
+            ErrorCode::AnswerNeeded,
+            format!(
+                "no XKeys slot of {name} has its vault on this computer; say what opens the passphrase: --identity <IDENTITY> with an XKeys slot of it, or --slot-password-stdin|--slot-password-file"
+            ),
+        ));
+    }
+
+    if identities.len() == 1 {
+        let who = identities.remove(0);
+        eprintln!(
+            "as {} ({}), the only XKeys slot of {name} whose vault is on this computer",
+            who.identity, who.vault
+        );
+
+        return Ok(who);
+    }
+
+    let slot_names: Vec<String> = identities.iter().map(ToString::to_string).collect();
+    let question = format!(
+        "The XKeys slots of {name} whose vault is on this computer are {}. Which one opens the passphrase?",
+        slot_names.join(", ")
+    );
+    let chosen = terminal::choose(&question, &slot_names, "--identity <IDENTITY>")?;
+
+    let who = identities.swap_remove(chosen);
+    eprintln!("as {} ({})", who.identity, who.vault);
+
+    Ok(who)
 }
 
 /// The identity `name` in this computer's vaults, of `vault` when it is given.

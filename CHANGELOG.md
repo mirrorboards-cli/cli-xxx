@@ -90,8 +90,9 @@ lines under its version, and the section becomes the notes of the GitHub release
   xstacks: the object is a directory, a stack (`Pulumi.yaml`), a group (`deploy.yaml`) or a whole
   platform (`platform.yaml`), so `--all`, `--stack` and a group's name of `xstacks` are gone. The
   passphrase opens with the XKeys slot of `--identity`, its vault opened for the command only, or
-  with `--slot-password-stdin|-file` (in xx `--password-*`); `PULUMI_CONFIG_PASSPHRASE` is never
-  read. `stack deploy --preview` is `xx stacks preview`, `stack configure --preview` is
+  with `--slot-password-stdin|-file` (in xx `--password-*`); without either, the one XKeys slot
+  whose vault is on this computer, named on standard error (several: chosen at a terminal, or
+  `--identity`). `PULUMI_CONFIG_PASSPHRASE` is never read. `stack deploy --preview` is `xx stacks preview`, `stack configure --preview` is
   `configure --check`; `destroy` asks to type what goes, or `--yes`.
 - `xxx stack passphrase add <IDENTITY> [PATH]`, `list` and `remove <IDENTITY>`: the XKeys slots
   of a stack's passphrase, of a platform or of a mirrorboard instance (in xx `mirrorboard
