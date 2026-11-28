@@ -1,10 +1,12 @@
 //! `xxx stack configure <PATH>`: the stacks of a directory get the configuration their group's
 //! `deploy.yaml` asks for. Missing stacks are created and only missing values are asked for, at
-//! the terminal; what is written is committed and pushed. `--preview` reports what is missing.
+//! the terminal, and set keys only when `--change` names them; what is written is committed and
+//! pushed. `--preview` reports what is missing.
 
 use std::path::PathBuf;
 
 use clap::Args;
+use mirrorboards_xstacks::library::{ConfigureOptions, ensure_asked};
 use serde::Serialize;
 use xstacks_xxx_cli::target::Target;
 
@@ -14,7 +16,8 @@ use crate::output::{Format, OutputArgs, print_json};
 
 pub const EXAMPLES: &str = "Examples:
   xxx stack configure . --identity infra --preview
-  xxx stack configure mirrornet-platform-xsystem --identity infra";
+  xxx stack configure mirrornet-platform-xsystem --identity infra
+  xxx stack configure mirrornet-platform-xsystem --change admin:email --identity infra";
 
 #[derive(Debug, Args)]
 pub struct Arguments {
@@ -32,6 +35,11 @@ pub struct Arguments {
     #[arg(long)]
     preview: bool,
 
+    /// Ask again for this key, though it is set, in every stack of the path that has it; can be
+    /// given more than once
+    #[arg(long, value_name = "KEY")]
+    change: Vec<String>,
+
     #[command(flatten)]
     pub(super) output: OutputArgs,
 }
@@ -46,9 +54,16 @@ struct Configured {
 
 pub(super) fn run(arguments: &Arguments) -> CommandResult {
     let target = Target::of_path(&arguments.path)?;
+    // A key no stack asks for is refused before the passphrase opens.
+    ensure_asked(&target.groups, &arguments.change)?;
+
     let session = arguments.key.unlock(&target.platform)?;
 
-    xstacks_xxx_cli::configure::configure(&session, &target, arguments.preview)?;
+    let options = ConfigureOptions {
+        check: arguments.preview,
+        change: arguments.change.clone(),
+    };
+    xstacks_xxx_cli::configure::configure(&session, &target, &options)?;
 
     let configured = Configured {
         platform: target.platform.name().to_owned(),

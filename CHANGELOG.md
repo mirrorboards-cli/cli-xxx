@@ -93,7 +93,9 @@ lines under its version, and the section becomes the notes of the GitHub release
   with `--slot-password-stdin|-file` (in xx `--password-*`); without either, the one XKeys slot
   whose vault is on this computer, named on standard error (several: chosen at a terminal, or
   `--identity`). `PULUMI_CONFIG_PASSPHRASE` is never read. `stack deploy --preview` is `xx stacks preview`, `stack configure --preview` is
-  `configure --check`; `destroy` asks to type what goes, or `--yes`.
+  `configure --check`; `configure --change <KEY>` asks again for a key that is set; `destroy`
+  asks to type what goes, or `--yes`, and `destroy --unprotect` lifts the protection of
+  namespaces, databases and keys first.
 - `xxx stack passphrase add <IDENTITY> [PATH]`, `list` and `remove <IDENTITY>`: the XKeys slots
   of a stack's passphrase, of a platform or of a mirrorboard instance (in xx `mirrorboard
   passphrase add`); the new identity's vault opens for the command only.

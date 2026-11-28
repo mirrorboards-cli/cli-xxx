@@ -315,6 +315,16 @@ fn what_nobody_could_answer_stops_a_stack_command_before_the_passphrase_opens() 
     let confirming = home.run(&["stack", "deploy", root_text, "-o", "json"]);
     let no_key = home.run(&["stack", "deploy", root_text, "--preview", "-o", "json"]);
     let destroy = home.run(&["stack", "destroy", stack_text, "-o", "json"]);
+    let unprotect = home.run(&["stack", "destroy", stack_text, "--unprotect", "-o", "json"]);
+    let change = home.run(&[
+        "stack",
+        "configure",
+        root_text,
+        "--change",
+        "nope",
+        "-o",
+        "json",
+    ]);
     let lock_of_a_group = home.run(&["stack", "lock", "delete", &format!("{root_text}/apps")]);
     let lock = home.run(&["stack", "lock", "delete", stack_text, "-o", "json"]);
     let outside = home.run(&["stack", "deploy", home.path().to_str().unwrap(), "--yes"]);
@@ -335,6 +345,19 @@ fn what_nobody_could_answer_stops_a_stack_command_before_the_passphrase_opens() 
     assert_eq!(code, "answer_needed");
     assert!(
         message.contains("This destroys every resource of apps/web on trial"),
+        "{message}"
+    );
+
+    let (code, message) = json_error(&unprotect);
+    assert_eq!(code, "answer_needed");
+    assert!(
+        message.contains("of apps/web on trial, the protected ones too"),
+        "{message}"
+    );
+
+    let (_, message) = json_error(&change);
+    assert!(
+        message.contains("no stack of boot, apps asks for nope"),
         "{message}"
     );
 
