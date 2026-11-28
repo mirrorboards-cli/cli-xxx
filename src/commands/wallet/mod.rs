@@ -45,7 +45,7 @@ use crate::network::{NetworkArgs, find_network, networks_file};
 use crate::outcome::{CommandError, CommandResult, Outcome};
 use crate::output::Format;
 use crate::secrets::VaultSecretArgs;
-use crate::session::CommandSessions;
+use crate::session::{CommandSessions, session_error};
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
@@ -340,5 +340,56 @@ impl WriteArgs {
         write::print_sent(sent, self.read.output.chain_format())?;
 
         Ok(Outcome::Done)
+    }
+}
+
+/// A key a method takes (cli-spec xxx.typ, `wallet`): MBT… as it is, or `<IDENTITY>[:<ROLE>]`,
+/// the public key of that role of an identity of this computer's vaults, `default_role` without
+/// a role. The identity's vault describes its keys, so a locked vault opens for the command, with
+/// the secret flags `secrets` gives.
+pub async fn chain_key(
+    argument: &str,
+    default_role: &str,
+    secrets: &VaultSecretArgs,
+) -> Result<String, CommandError> {
+    let is_a_chain_key = xkeys_chain::keys::public_key_from_string(argument).is_ok();
+    if is_a_chain_key {
+        return Ok(argument.to_owned());
+    }
+
+    let in_its_vault = key_in_a_vault(argument)?;
+    let sessions = CommandSessions { secrets };
+    let key =
+        mirrornet_wallet_xxx_cli::account_writes::key_of(&in_its_vault, default_role, &sessions)
+            .await
+            .map_err(session_error)?;
+
+    Ok(key)
+}
+
+/// A key as the crate takes it: MBT… as it is, `<IDENTITY>[:<ROLE>]` as
+/// `<VAULT>/<IDENTITY>[:<ROLE>]`, the vault found in this computer's vaults.
+pub fn key_in_a_vault(argument: &str) -> Result<String, CommandError> {
+    let is_a_chain_key = xkeys_chain::keys::public_key_from_string(argument).is_ok();
+    if is_a_chain_key {
+        return Ok(argument.to_owned());
+    }
+
+    let (identity, role) = match argument.split_once(':') {
+        Some((identity, role)) => (identity, Some(role)),
+        None => (argument, None),
+    };
+
+    let named = ActingIdentityArgs {
+        identity: identity.to_owned(),
+        vault: None,
+    };
+    let vaults_directory = xkeys_session::vaults::default_directory()?;
+    let found = find_acting_identity(&named, &vaults_directory)?;
+
+    let in_its_vault = format!("{}/{}", found.vault, found.identity.label);
+    match role {
+        Some(role) => Ok(format!("{in_its_vault}:{role}")),
+        None => Ok(in_its_vault),
     }
 }

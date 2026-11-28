@@ -9,7 +9,7 @@ use mirrornet_wallet_xxx_cli::transaction_writes::{self, Preparation, SigningReq
 use mirrornet_xxx_cli::write::Sent;
 use serde_json::json;
 
-use super::{IdentityArgs, ReadArgs, WalletFormat};
+use super::{IdentityArgs, ReadArgs, WalletFormat, chain_key};
 use crate::outcome::{CommandResult, Outcome};
 use crate::session::session_error;
 
@@ -67,7 +67,8 @@ pub struct SignWithKeysArgs {
     #[command(flatten)]
     signing: SignArgs,
 
-    /// Public keys (MBT…) of the identity that must sign besides the ones the transaction needs
+    /// Keys of the identity that must sign besides the ones the transaction needs: MBT…, or
+    /// <IDENTITY>[:<ROLE>] (active without a role)
     #[arg(long, num_args = 1.., value_name = "KEY")]
     signing_keys: Vec<String>,
 }
@@ -99,12 +100,13 @@ pub(super) async fn run(command: &Command) -> CommandResult {
     match command {
         Command::SignTransaction(arguments) => sign(arguments, &[], Preparation::Renew).await,
         Command::SignTransaction2(arguments) => {
-            sign(
-                &arguments.signing,
-                &arguments.signing_keys,
-                Preparation::Renew,
-            )
-            .await
+            let mut signing_keys = Vec::new();
+            for key in &arguments.signing_keys {
+                let secrets = &arguments.signing.signer.secrets;
+                signing_keys.push(chain_key(key, "active", secrets).await?);
+            }
+
+            sign(&arguments.signing, &signing_keys, Preparation::Renew).await
         }
         Command::AddTransactionSignature(arguments) => {
             sign(arguments, &[], Preparation::KeepSignatures).await

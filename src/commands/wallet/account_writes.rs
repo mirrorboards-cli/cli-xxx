@@ -4,9 +4,8 @@
 use clap::{Args, Subcommand};
 use mirrornet_wallet_xxx_cli::account_writes::{self, RegisterAccountRequest};
 
-use super::{WalletFormat, WriteArgs};
-use crate::identity::{ActingIdentityArgs, find_acting_identity};
-use crate::outcome::{CommandError, CommandResult};
+use super::{WalletFormat, WriteArgs, key_in_a_vault};
+use crate::outcome::CommandResult;
 use crate::session::session_error;
 
 #[derive(Debug, Subcommand)]
@@ -102,32 +101,5 @@ pub(super) async fn run(command: &Command) -> CommandResult {
 
             arguments.write.print_sent(sent.as_ref())
         }
-    }
-}
-
-/// A key as the crate takes it: MBT… as it is, `<IDENTITY>[:<ROLE>]` as
-/// `<VAULT>/<IDENTITY>[:<ROLE>]`, the vault found in this computer's vaults.
-fn key_in_a_vault(argument: &str) -> Result<String, CommandError> {
-    let is_a_chain_key = xkeys_chain::keys::public_key_from_string(argument).is_ok();
-    if is_a_chain_key {
-        return Ok(argument.to_owned());
-    }
-
-    let (identity, role) = match argument.split_once(':') {
-        Some((identity, role)) => (identity, Some(role)),
-        None => (argument, None),
-    };
-
-    let named = ActingIdentityArgs {
-        identity: identity.to_owned(),
-        vault: None,
-    };
-    let vaults_directory = xkeys_session::vaults::default_directory()?;
-    let found = find_acting_identity(&named, &vaults_directory)?;
-
-    let in_its_vault = format!("{}/{}", found.vault, found.identity.label);
-    match role {
-        Some(role) => Ok(format!("{in_its_vault}:{role}")),
-        None => Ok(in_its_vault),
     }
 }

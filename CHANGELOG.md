@@ -111,6 +111,10 @@ lines under its version, and the section becomes the notes of the GitHub release
   `add_transaction_signature` (`--broadcast` also sends it), `broadcast_transaction` and
   `import_balance` (the identity's keys in place of WIF keys), `create_content_card` and
   `update_content_card` (the sealed content goes to the network's XGit; in xx also `--xgit`):
+  a key argument (`get_key_references`, `is_public_key_registered`, `register_account`,
+  `create_witness|update_witness`, `sign_transaction2 --signing-keys`) is MBT… or
+  `<IDENTITY>[:<ROLE>]`, the identity's key of that role (active without one), described by its
+  vault;
   the writes of the wallet take `--identity <IDENTITY>` (and `--vault`), the secret flags of the
   vault, which opens for the command only, and `--preview` in place of cli_wallet's
   `broadcast false`.

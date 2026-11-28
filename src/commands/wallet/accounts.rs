@@ -3,8 +3,9 @@
 use clap::{Args, Subcommand};
 use mirrornet_wallet_xxx_cli::accounts;
 
-use super::{ReadArgs, WalletFormat};
+use super::{ReadArgs, WalletFormat, chain_key};
 use crate::outcome::CommandResult;
+use crate::secrets::VaultSecretArgs;
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
@@ -130,9 +131,12 @@ pub struct AccountStorageArgs {
 
 #[derive(Debug, Args)]
 pub struct KeysArgs {
-    /// Public keys as the chain writes them (MBT…)
+    /// Public keys: MBT…, or <IDENTITY>[:<ROLE>] for an identity's key (active without a role)
     #[arg(required = true, value_name = "KEY")]
     keys: Vec<String>,
+
+    #[command(flatten)]
+    secrets: VaultSecretArgs,
 
     #[command(flatten)]
     read: ReadArgs,
@@ -140,8 +144,11 @@ pub struct KeysArgs {
 
 #[derive(Debug, Args)]
 pub struct KeyArgs {
-    /// A public key as the chain writes it (MBT…)
+    /// A public key: MBT…, or <IDENTITY>[:<ROLE>] for an identity's key (active without a role)
     public_key: String,
+
+    #[command(flatten)]
+    secrets: VaultSecretArgs,
 
     #[command(flatten)]
     read: ReadArgs,
@@ -233,15 +240,21 @@ pub(super) async fn run(command: &Command) -> CommandResult {
             arguments.read.output.print(&storage)
         }
         Command::GetKeyReferences(arguments) => {
+            let mut keys = Vec::new();
+            for key in &arguments.keys {
+                keys.push(chain_key(key, "active", &arguments.secrets).await?);
+            }
+
             let mut api = arguments.read.connect().await?;
-            let references = accounts::get_key_references(&mut api, &arguments.keys).await?;
+            let references = accounts::get_key_references(&mut api, &keys).await?;
 
             arguments.read.output.print(&references)
         }
         Command::IsPublicKeyRegistered(arguments) => {
+            let key = chain_key(&arguments.public_key, "active", &arguments.secrets).await?;
+
             let mut api = arguments.read.connect().await?;
-            let registered =
-                accounts::is_public_key_registered(&mut api, &arguments.public_key).await?;
+            let registered = accounts::is_public_key_registered(&mut api, &key).await?;
 
             arguments.read.output.print(&registered)
         }

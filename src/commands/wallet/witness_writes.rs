@@ -3,7 +3,7 @@
 use clap::{Args, Subcommand};
 use mirrornet_wallet_xxx_cli::witness_writes;
 
-use super::{WalletFormat, WriteArgs};
+use super::{WalletFormat, WriteArgs, chain_key};
 use crate::outcome::CommandResult;
 use crate::session::session_error;
 
@@ -71,9 +71,9 @@ pub struct CreateWitnessArguments {
     /// The witness's web page
     url: String,
 
-    /// The public key (MBT...) the witness node signs blocks with. cli_wallet derives this key
-    /// from its wallet; here it is given, because block keys live on the witness node and not in
-    /// a vault
+    /// The key the witness node signs blocks with: MBT…, or <IDENTITY>[:<ROLE>] (active without a
+    /// role). cli_wallet derives it from its wallet; here it is given, because block keys usually
+    /// live on the witness node
     #[arg(long, value_name = "KEY")]
     block_signing_key: String,
     #[command(flatten)]
@@ -116,7 +116,7 @@ pub struct UpdateWitnessArguments {
     /// The new web page; "" keeps the current one
     url: String,
 
-    /// The new block signing key (MBT...); "" keeps the current one
+    /// The new block signing key: MBT…, or <IDENTITY>[:<ROLE>]; "" keeps the current one
     block_signing_key: String,
     #[command(flatten)]
     write: WriteArgs,
@@ -168,10 +168,14 @@ pub(super) async fn run(command: &Command) -> CommandResult {
             let options = arguments.write.options()?;
             let mut api = arguments.write.read.connect().await?;
 
+            let secrets = &arguments.write.signer.secrets;
+            let block_signing_key =
+                chain_key(&arguments.block_signing_key, "active", secrets).await?;
+
             let request = witness_writes::CreateWitnessRequest {
                 owner_account: arguments.owner_account.clone(),
                 url: arguments.url.clone(),
-                block_signing_key: arguments.block_signing_key.clone(),
+                block_signing_key,
             };
             let sessions = arguments.write.signer.sessions();
             let sent = witness_writes::create_witness(&mut api, &options, &request, &sessions)
@@ -184,10 +188,21 @@ pub(super) async fn run(command: &Command) -> CommandResult {
             let options = arguments.write.options()?;
             let mut api = arguments.write.read.connect().await?;
 
+            // "" keeps the witness's current key, so it names no identity.
+            let keeps_the_key = arguments.block_signing_key.is_empty();
+            let block_signing_key = match keeps_the_key {
+                true => String::new(),
+                false => {
+                    let secrets = &arguments.write.signer.secrets;
+
+                    chain_key(&arguments.block_signing_key, "active", secrets).await?
+                }
+            };
+
             let request = witness_writes::UpdateWitnessRequest {
                 witness: arguments.witness.clone(),
                 url: arguments.url.clone(),
-                block_signing_key: arguments.block_signing_key.clone(),
+                block_signing_key,
             };
             let sessions = arguments.write.signer.sessions();
             let sent = witness_writes::update_witness(&mut api, &options, &request, &sessions)
