@@ -7,6 +7,28 @@ lines under its version, and the section becomes the notes of the GitHub release
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-11-28
+
+### Fixed
+
+- `meta run` of a write that would change no row sends nothing, not even its file: the
+  operation previews its statements in the room's `x-meta` first, so a repeated upload of a book
+  already done no longer puts its PDF back into `uploads/`. A refused statement sends no file
+  either; a file without its row is left only by a failure after the file, and the error says so.
+  The file's line reads "not sent" (`not_sent` in JSON).
+- `meta run` no longer prints a bare "Announced" when the platform refused the wake: it prints a
+  line per member the event reached, woken, queued, delivered or refused with the platform's
+  reason (e.g. `source_limit`), and `-o json` gives them under `wakes`. A refusal is still no
+  error of the command: the row waits for the member's next wake.
+- `mirrorboard deploy` says that the state stays local when the instance's folder is no git
+  repository, and that nothing changed when there was nothing to commit, instead of "Committed
+  and pushed the state".
+
+### Changed
+
+- The mirrorboard plugin checks the names of agents, XMCPs and XAutomations by XPlatform's own
+  rule from xplatform-rules; the rule is unchanged.
+
 ## [0.2.1] - 2026-11-28
 
 ### Added
@@ -234,7 +256,8 @@ of the program itself.
   builds `xxx-macos-arm64` and `xxx-linux-x64`, the identity signs every archive, and the
   release is published. The vault's session must be open before the build.
 
-[Unreleased]: https://github.com/mirrorboards-cli/cli-xxx/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/mirrorboards-cli/cli-xxx/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/mirrorboards-cli/cli-xxx/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/mirrorboards-cli/cli-xxx/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/mirrorboards-cli/cli-xxx/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mirrorboards-cli/cli-xxx/releases/tag/v0.1.0
