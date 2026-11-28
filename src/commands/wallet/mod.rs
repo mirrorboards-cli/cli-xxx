@@ -12,6 +12,7 @@ mod accounts;
 mod asset_writes;
 mod assets;
 mod chain;
+mod fee_grant_writes;
 mod governance;
 mod history;
 mod htlc_writes;
@@ -19,6 +20,7 @@ mod market;
 mod market_writes;
 mod messages;
 mod proposals;
+mod room_writes;
 mod rooms;
 mod storage;
 mod transactions;
@@ -97,6 +99,12 @@ pub enum Command {
 
     #[command(flatten)]
     AccountWrites(account_writes::Command),
+
+    #[command(flatten)]
+    RoomWrites(room_writes::Command),
+
+    #[command(flatten)]
+    FeeGrantWrites(fee_grant_writes::Command),
 }
 
 impl Command {
@@ -120,6 +128,8 @@ impl Command {
             Self::MarketWrites(command) => command.format(),
             Self::AssetWrites(command) => command.format(),
             Self::AccountWrites(command) => command.format(),
+            Self::RoomWrites(command) => command.format(),
+            Self::FeeGrantWrites(command) => command.format(),
         };
 
         match format {
@@ -154,6 +164,8 @@ pub fn run(command: &Command) -> CommandResult {
         Command::MarketWrites(command) => runtime.block_on(market_writes::run(command)),
         Command::AssetWrites(command) => runtime.block_on(asset_writes::run(command)),
         Command::AccountWrites(command) => runtime.block_on(account_writes::run(command)),
+        Command::RoomWrites(command) => runtime.block_on(room_writes::run(command)),
+        Command::FeeGrantWrites(command) => runtime.block_on(fee_grant_writes::run(command)),
     }
 }
 

@@ -105,7 +105,9 @@ lines under its version, and the section becomes the notes of the GitHub release
   `set_desired_witness_and_committee_member_count`), `htlc_create|redeem|extend`, the market
   writes (`sell_asset`, `borrow_asset`, `borrow_asset_ext`, `cancel_order`) and the 14 asset
   writes (`create_asset` … `whitelist_account`), `register_account` and `upgrade_account` (a key is
-  MBT… or `<IDENTITY>[:<ROLE>]`):
+  MBT… or `<IDENTITY>[:<ROLE>]`), the ten writes of data rooms, members and card grants
+  (`create_data_room` … `remove_content_card`; the vault seals the room keys) and
+  `create_fee_grant|update_fee_grant|revoke_fee_grant`:
   the writes of the wallet take `--identity <IDENTITY>` (and `--vault`), the secret flags of the
   vault, which opens for the command only, and `--preview` in place of cli_wallet's
   `broadcast false`.
