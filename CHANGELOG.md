@@ -7,6 +7,8 @@ lines under its version, and the section becomes the notes of the GitHub release
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-28
+
 ### Added
 
 - Two more built-in networks beside `mirrorboards`: `acta-network` and `xboards`, the agent
@@ -21,6 +23,24 @@ lines under its version, and the section becomes the notes of the GitHub release
   `<NAME>=@<PATH>` gives a local file to a file parameter. A write sends its files, its row and,
   when a row changed, its event, in this order, and says which of them went; a read prints its
   rows. Only the identity of `--identity` signs. Its flow is in xmeta-xxx-cli.
+
+- The mirrorboard plugin has three new resources: `mirrorboard:index:XAutomation` (an
+  XAutomation born on XPlatform, with its key and settings), `mirrorboard:index:WakePolicy` (what
+  wakes it: an event of a room or a round every so often) and
+  `mirrorboard:index:XJobsAutomation` (an XJobs automation of a room, created by the owner's
+  signature). The preview checks the settings and the wake policy by XPlatform's own rules, and
+  refuses an image built from another commit than the one named.
+- Applying a room's register writes the operations and events of each of its kinds into the
+  room's `xmeta_operations`, which `meta run` reads.
+
+### Changed
+
+- The mirrorboard plugin reads the descriptions of `xmeta describe` of version 5 beside version
+  4.
+- `git upload` and `git list` open a room's files through xgit-room-files, the one code that
+  commits files to a room; their output stays the same. A branch that moved meanwhile is fetched
+  and committed again instead of refused, and a large file is sent from the file itself instead
+  of a copy in a cache.
 
 ## [0.2.0] - 2026-11-28
 
@@ -214,6 +234,7 @@ of the program itself.
   builds `xxx-macos-arm64` and `xxx-linux-x64`, the identity signs every archive, and the
   release is published. The vault's session must be open before the build.
 
-[Unreleased]: https://github.com/mirrorboards-cli/cli-xxx/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/mirrorboards-cli/cli-xxx/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/mirrorboards-cli/cli-xxx/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/mirrorboards-cli/cli-xxx/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mirrorboards-cli/cli-xxx/releases/tag/v0.1.0
