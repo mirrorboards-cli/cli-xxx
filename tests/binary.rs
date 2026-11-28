@@ -1518,3 +1518,33 @@ fn a_deployment_signs_as_its_identity_only_unless_told_to_sign_as_every_unlocked
     );
     assert!(text.contains("Without it only --identity signs"), "{text}");
 }
+
+#[test]
+fn a_signature_without_its_identity_is_asked_for_and_without_a_terminal_needs_the_flag() {
+    let home = Home::new();
+
+    let unnamed = home.run(&[
+        "deployment",
+        "sign",
+        "xsystem.example.network/AAAA-BBBB-CCCC",
+        "-o",
+        "json",
+    ]);
+    let both = home.run(&[
+        "deployment",
+        "refuse",
+        "xsystem.example.network/AAAA-BBBB-CCCC",
+        "--identity",
+        "ai-payer",
+        "--auto-sign-with-unlocked-identities",
+    ]);
+
+    let (code, message) = json_error(&unnamed);
+    assert_eq!(code, "answer_needed");
+    assert!(message.contains("--identity <IDENTITY>"), "{message}");
+    assert!(
+        message.contains("--auto-sign-with-unlocked-identities"),
+        "{message}"
+    );
+    assert_eq!(both.status.code(), Some(2));
+}

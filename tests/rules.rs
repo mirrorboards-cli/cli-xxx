@@ -63,6 +63,11 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     ("xxx mirrorboard deploy", "xsystem"),
     ("xxx mirrorboard deploy", "github"),
     ("xxx mirrorboard deploy", "only-when-signed"),
+    ("xxx deployment sign", "auto-sign-with-unlocked-identities"),
+    (
+        "xxx deployment refuse",
+        "auto-sign-with-unlocked-identities",
+    ),
     (
         "xxx mirrorboard deploy",
         "auto-sign-with-unlocked-identities",

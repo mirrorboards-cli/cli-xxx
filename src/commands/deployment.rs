@@ -6,7 +6,9 @@
 use anyhow::Context;
 use clap::{Args, Subcommand};
 use mirrorboard_xxx_cli::output::OutputFormat;
-use mirrorboard_xxx_cli::sign::{GivenDecision, SignOutcome, SignRequest, sign};
+use mirrorboard_xxx_cli::sign::{
+    GivenDecision, SignOutcome, SignRequest, identities_that_sign, sign,
+};
 use mirrorboard_xxx_cli::watch::{DeploymentEnd, WatchOutcome, WatchRequest, watch};
 use mirrorboard_xxx_cli::withdraw::{WithdrawRequest, withdraw};
 
@@ -15,7 +17,7 @@ use crate::outcome::{CommandError, CommandResult, ErrorCode, Outcome};
 use crate::output::{Format, OutputArgs};
 use crate::secrets::VaultSecretArgs;
 use crate::session::{CommandSessions, session_error};
-use crate::terminal::YesArgs;
+use crate::terminal::{self, YesArgs};
 
 pub const SIGN_EXAMPLES: &str = "Examples:
   xxx deployment sign xsystem.acta.network/7K2F-9QXM-AC5T
@@ -95,14 +97,20 @@ struct CodeArgs {
     code: String,
 }
 
-/// Only as this identity, when given; the secret flags open its vault, so they need it.
+/// Who signs: `--identity`, chosen at the terminal when it is not given, or every unlocked
+/// identity with `--auto-sign-with-unlocked-identities` (the owner, 2026-11-28). The secret flags
+/// open the vault of `--identity`, so they need it.
 #[derive(Debug, Args)]
 struct OwnerArgs {
     /// The identity that acts, by its name; xxx finds its vault on this computer
     ///
-    /// Without it, every identity of the vaults on this computer signs what it may.
+    /// Without it, a terminal asks which of the identities the deployment waits for signs.
     #[arg(long = "identity", value_name = "IDENTITY", help_heading = "Identity")]
     identity: Option<String>,
+
+    /// Sign as every identity of this computer the deployment waits for, each named in the lines
+    #[arg(long, conflicts_with = "identity", help_heading = "Identity")]
+    auto_sign_with_unlocked_identities: bool,
 
     /// The vault, when more than one vault on this computer could be meant
     #[arg(long, value_name = "VAULT", help_heading = "Identity")]
@@ -113,21 +121,29 @@ struct OwnerArgs {
 }
 
 impl OwnerArgs {
-    /// The identity named, with its vault; the secret flags only with it.
-    fn only(&self) -> Result<Option<(String, String)>, CommandError> {
-        let Some(identity) = &self.identity else {
+    /// The identity that signs, with its vault; `None` for every unlocked one. Without a flag a
+    /// terminal asks among the identities the deployment of `code` waits for, and no terminal is
+    /// an answer needed.
+    async fn chosen(&self, code: &str) -> Result<Option<(String, String)>, CommandError> {
+        if self.auto_sign_with_unlocked_identities {
             if !self.secrets.given_sources().is_empty() {
                 return Err(anyhow::anyhow!(
                     "a secret flag opens one vault: name the identity that signs with --identity"
                 )
                 .into());
             }
+            eprintln!("as every identity of this computer the deployment waits for");
 
             return Ok(None);
+        }
+
+        let identity = match &self.identity {
+            Some(identity) => identity.clone(),
+            None => ask_who_signs(code).await?,
         };
 
         let acting = ActingIdentityArgs {
-            identity: identity.clone(),
+            identity,
             vault: self.vault.clone(),
         };
         let vaults_directory = xkeys_session::vaults::default_directory()?;
@@ -136,6 +152,32 @@ impl OwnerArgs {
 
         Ok(Some((found.vault, found.identity.label)))
     }
+}
+
+/// The identity a person at the terminal chooses among those the deployment of `code` waits for.
+async fn ask_who_signs(code: &str) -> Result<String, CommandError> {
+    if !terminal::is_interactive() {
+        return Err(CommandError::new(
+            ErrorCode::AnswerNeeded,
+            "name the identity that signs with --identity <IDENTITY>, or sign as every unlocked one with --auto-sign-with-unlocked-identities",
+        ));
+    }
+
+    let waited_for = identities_that_sign(code).await?;
+    if waited_for.is_empty() {
+        return Err(anyhow::anyhow!(
+            "nothing in this deployment waits for an identity of this computer"
+        )
+        .into());
+    }
+
+    let shown: Vec<String> = waited_for
+        .iter()
+        .map(|identity| format!("{} ({})", identity.identity, identity.vault))
+        .collect();
+    let chosen = terminal::choose("Sign as which identity?", &shown, "--identity")?;
+
+    Ok(waited_for[chosen].identity.clone())
 }
 
 /// How many proposals go at once, and what the chain settles.
@@ -251,7 +293,7 @@ async fn run_signing(
 ) -> CommandResult {
     let request = SignRequest {
         code: code.code.clone(),
-        identity: owner.only()?,
+        identity: owner.chosen(&code.code).await?,
         decision,
         no_wait: signing.no_wait,
         watch: following.watch,

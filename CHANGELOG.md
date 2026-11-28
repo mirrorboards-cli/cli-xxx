@@ -152,8 +152,11 @@ lines under its version, and the section becomes the notes of the GitHub release
 - `mirrorboard deploy` signs as `--identity` only: whatever an owner signs is proposed, and the
   owner signs it with `deployment sign`, even while the owner's vault is unlocked here. The new
   `--auto-sign-with-unlocked-identities` signs as every unlocked identity and names who signed
-  ("signed here as ai-payer (accounts-ai)"). `deployment sign --identity` signs as that identity
-  only.
+  ("signed here as ai-payer (accounts-ai)"). `deployment sign` and `refuse` sign as `--identity`
+  only; without it a terminal asks which of the identities the deployment waits for, and without
+  a terminal it is `answer_needed`. `--auto-sign-with-unlocked-identities` signs as every one.
+- `vault list` keeps at least 12 characters of IDENTITIES on a narrow terminal, cutting SYNC,
+  PORTABLE, STATUS and LOCAL first.
 - A locked vault a command opens for itself is open for that command only: its session listens in
   a directory of the command, which `vault unlock`, `vault list` and other programs do not see.
 - `mirrorboard deploy` with text, with `--preview` and without, shows Pulumi's own output first,
