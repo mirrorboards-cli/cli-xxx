@@ -107,7 +107,8 @@ lines under its version, and the section becomes the notes of the GitHub release
   writes (`create_asset` … `whitelist_account`), `register_account` and `upgrade_account` (a key is
   MBT… or `<IDENTITY>[:<ROLE>]`), the ten writes of data rooms, members and card grants
   (`create_data_room` … `remove_content_card`; the vault seals the room keys) and
-  `create_fee_grant|update_fee_grant|revoke_fee_grant`:
+  `create_fee_grant|update_fee_grant|revoke_fee_grant`, and `sign_transaction`, `sign_transaction2`,
+  `add_transaction_signature` (`--broadcast` also sends it) and `broadcast_transaction`:
   the writes of the wallet take `--identity <IDENTITY>` (and `--vault`), the secret flags of the
   vault, which opens for the command only, and `--preview` in place of cli_wallet's
   `broadcast false`.

@@ -23,6 +23,7 @@ mod proposals;
 mod room_writes;
 mod rooms;
 mod storage;
+mod transaction_writes;
 mod transactions;
 mod transfers;
 mod votes;
@@ -105,6 +106,9 @@ pub enum Command {
 
     #[command(flatten)]
     FeeGrantWrites(fee_grant_writes::Command),
+
+    #[command(flatten)]
+    TransactionWrites(transaction_writes::Command),
 }
 
 impl Command {
@@ -130,6 +134,7 @@ impl Command {
             Self::AccountWrites(command) => command.format(),
             Self::RoomWrites(command) => command.format(),
             Self::FeeGrantWrites(command) => command.format(),
+            Self::TransactionWrites(command) => command.format(),
         };
 
         match format {
@@ -166,6 +171,7 @@ pub fn run(command: &Command) -> CommandResult {
         Command::AccountWrites(command) => runtime.block_on(account_writes::run(command)),
         Command::RoomWrites(command) => runtime.block_on(room_writes::run(command)),
         Command::FeeGrantWrites(command) => runtime.block_on(fee_grant_writes::run(command)),
+        Command::TransactionWrites(command) => runtime.block_on(transaction_writes::run(command)),
     }
 }
 
