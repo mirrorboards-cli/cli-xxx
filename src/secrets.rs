@@ -239,6 +239,25 @@ fn first_line(text: &str, what: &str, source: &str) -> Result<Zeroizing<String>,
     Ok(Zeroizing::new(line.to_owned()))
 }
 
+/// A secret kept in a new file only this user may read, for a session that reads it after
+/// standard input has given it once; the file goes when the value is dropped.
+pub fn keep_in_private_file(
+    secret: &str,
+    what: &str,
+) -> Result<tempfile::NamedTempFile, CommandError> {
+    use std::io::Write;
+
+    let cannot_keep =
+        |error: std::io::Error| anyhow::anyhow!("cannot keep {what} for the session: {error}");
+    let mut file = tempfile::Builder::new()
+        .prefix("xxx-secret-")
+        .tempfile()
+        .map_err(cannot_keep)?;
+    writeln!(file, "{secret}").map_err(cannot_keep)?;
+
+    Ok(file)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

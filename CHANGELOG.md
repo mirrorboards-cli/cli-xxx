@@ -79,6 +79,13 @@ lines under its version, and the section becomes the notes of the GitHub release
   `update_company_account` and `read_content_card`, NX-2). Who acts is `--identity`; the founder
   of a company is the identity that acts. `account create` makes the identity in `--vault` when
   no vault has it. A `KEY` is `MBT…` or an identity's name.
+- `xxx mirrorboard ci create [PATH] --identity <IDENTITY> --xsystem <HOST> [--ci-vault <VAULT>]
+  [--ci-identity <NAME>] [--sync-file <PATH>] [--repo <OWNER/REPO>] [--stack <NAME>] [--preview]`
+  (in xx `mirrorboard github`): the CI vault and its account through the XSystem's registrar, the
+  CI identity's slot of the stack's passphrase (a new stack with a spare slot of `--identity`),
+  the secrets `INFRA_VAULT` and `INFRA_RECOVERY_CODE`, the workflow, and a pull request from the
+  branch `mirrorboard-ci`. The secret flags give the CI vault's local password; the vault of
+  `--identity` runs already or opens at the terminal.
 - `xxx stack init|deploy|configure|destroy|env <PATH>`, on xstacks-xxx-cli and the engine of
   xstacks: the object is a directory, a stack (`Pulumi.yaml`), a group (`deploy.yaml`) or a whole
   platform (`platform.yaml`), so `--all`, `--stack` and a group's name of `xstacks` are gone. The

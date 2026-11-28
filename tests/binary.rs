@@ -1420,3 +1420,51 @@ fn accounts_and_companies_refuse_what_does_not_go_together_before_reaching_anyth
     assert_eq!(update_of_no_key.status.code(), Some(2));
     assert_eq!(company_without_members.status.code(), Some(2));
 }
+
+#[test]
+fn ci_create_refuses_what_cannot_work_before_making_anything() {
+    let home = Home::new();
+    home.add_vault("devops-trial", &["deployer"]);
+    let not_an_instance = home.path().join("not-an-instance");
+    std::fs::create_dir_all(&not_an_instance).unwrap();
+    let not_an_instance = not_an_instance.to_str().unwrap();
+
+    let no_xsystem = home.run(&[
+        "mirrorboard",
+        "ci",
+        "create",
+        not_an_instance,
+        "--identity",
+        "deployer",
+    ]);
+    let unknown_identity = home.run(&[
+        "mirrorboard",
+        "ci",
+        "create",
+        not_an_instance,
+        "--identity",
+        "nobody",
+        "--xsystem",
+        "xsystem.acta.network",
+        "-o",
+        "json",
+    ]);
+    let no_program = home.run(&[
+        "mirrorboard",
+        "ci",
+        "create",
+        not_an_instance,
+        "--identity",
+        "deployer",
+        "--xsystem",
+        "xsystem.acta.network",
+        "--preview",
+        "-o",
+        "json",
+    ]);
+
+    assert_eq!(no_xsystem.status.code(), Some(2));
+    assert_eq!(json_error(&unknown_identity).0, "identity_not_found");
+    let (_, message) = json_error(&no_program);
+    assert!(message.contains("no Pulumi.yaml"), "{message}");
+}

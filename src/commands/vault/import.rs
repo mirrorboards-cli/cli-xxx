@@ -13,7 +13,9 @@ use xkeys_xxx_cli::session::start_in_background;
 use super::{guards_text, opening_error, vaults};
 use crate::outcome::{CommandError, CommandResult, ErrorCode, Outcome};
 use crate::output::{Format, OutputArgs, print_json};
-use crate::secrets::{LocalPasswordArgs, PinArgs, RecoveryCodeArgs, SecretSource, read_secret};
+use crate::secrets::{
+    LocalPasswordArgs, PinArgs, RecoveryCodeArgs, SecretSource, keep_in_private_file, read_secret,
+};
 use crate::terminal;
 
 pub const IMPORT_EXAMPLES: &str = "Examples:
@@ -169,7 +171,9 @@ pub(super) async fn import_vault(arguments: &ImportArguments) -> CommandResult {
         None => None,
     };
     let kept_code = match (arguments.unlock_for, &code_source, &code) {
-        (Some(_), Some(SecretSource::Stdin), Some(code)) => Some(kept_secret(code)?),
+        (Some(_), Some(SecretSource::Stdin), Some(code)) => {
+            Some(keep_in_private_file(code, "the recovery code")?)
+        }
         _ => None,
     };
 
@@ -253,19 +257,6 @@ fn imported_line(imported: &Imported) -> String {
         imported.file,
         guards_text(&imported.portable_guards)
     )
-}
-
-/// A secret kept in a new file only this user may read; the file goes when the value is dropped.
-fn kept_secret(secret: &str) -> Result<tempfile::NamedTempFile, CommandError> {
-    use std::io::Write;
-
-    let mut file = tempfile::Builder::new()
-        .prefix("xxx-vault-import-")
-        .tempfile()
-        .context("cannot keep the recovery code for the session")?;
-    writeln!(file, "{secret}").context("cannot keep the recovery code for the session")?;
-
-    Ok(file)
 }
 
 /// The command line of the session `--unlock-for` starts, as `vault unlock` starts it.
