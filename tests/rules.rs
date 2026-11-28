@@ -62,6 +62,7 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     ("xxx mirrorboard deploy", "github"),
     ("xxx mirrorboard deploy", "only-when-signed"),
     ("xxx stack configure", "change"),
+    ("xxx stack configure", "values"),
     ("xxx stack destroy", "unprotect"),
     ("xxx mirrorboard ci create", "xsystem"),
     ("xxx mirrorboard ci create", "repo"),

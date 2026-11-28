@@ -1,13 +1,16 @@
 //! `xxx stack configure <PATH>`: the stacks of a directory get the configuration their group's
 //! `deploy.yaml` asks for. Missing stacks are created and only missing values are asked for, at
 //! the terminal, and set keys only when `--change` names them; what is written is committed and
-//! pushed. `--preview` reports what is missing.
+//! pushed. `--values <FILE>` gives values beforehand, so no terminal is needed; without either a
+//! missing value is an error. `--preview` reports what is missing.
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use clap::Args;
 use mirrorboards_xstacks::library::{ConfigureOptions, ensure_asked};
 use serde::Serialize;
+use xstacks_xxx_cli::configure::read_values;
 use xstacks_xxx_cli::target::Target;
 
 use super::PassphraseKeyArgs;
@@ -16,7 +19,7 @@ use crate::output::{Format, OutputArgs, print_json};
 
 pub const EXAMPLES: &str = "Examples:
   xxx stack configure . --identity infra --preview
-  xxx stack configure mirrornet-platform-xsystem --identity infra
+  xxx stack configure mirrornet-platform-xsystem --values ~/xsystem.yaml --identity infra
   xxx stack configure mirrornet-platform-xsystem --change admin:email --identity infra";
 
 #[derive(Debug, Args)]
@@ -40,6 +43,12 @@ pub struct Arguments {
     #[arg(long, value_name = "KEY")]
     change: Vec<String>,
 
+    /// The values to set, from a YAML file of keys and values only you may read, such as
+    /// `admin:email: ops@mirrorboards.network`; a missing value not in it is asked for at the
+    /// terminal
+    #[arg(long, value_name = "FILE")]
+    values: Option<PathBuf>,
+
     #[command(flatten)]
     pub(super) output: OutputArgs,
 }
@@ -54,14 +63,23 @@ struct Configured {
 
 pub(super) fn run(arguments: &Arguments) -> CommandResult {
     let target = Target::of_path(&arguments.path)?;
+    let values = match &arguments.values {
+        Some(file) => read_values(file)?,
+        None => HashMap::new(),
+    };
+
     // A key no stack asks for is refused before the passphrase opens.
     ensure_asked(&target.groups, &arguments.change)?;
+    let mut value_keys: Vec<String> = values.keys().cloned().collect();
+    value_keys.sort();
+    ensure_asked(&target.groups, &value_keys)?;
 
     let session = arguments.key.unlock(&target.platform)?;
 
     let options = ConfigureOptions {
         check: arguments.preview,
         change: arguments.change.clone(),
+        values,
     };
     xstacks_xxx_cli::configure::configure(&session, &target, &options)?;
 

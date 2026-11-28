@@ -6079,6 +6079,7 @@ dependencies = [
  "rustix",
  "serde",
  "serde_json",
+ "serde_yaml",
  "tokio",
  "xkeys-session",
  "xkeys-xxx-cli",

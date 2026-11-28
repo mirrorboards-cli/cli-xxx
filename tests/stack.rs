@@ -325,6 +325,18 @@ fn what_nobody_could_answer_stops_a_stack_command_before_the_passphrase_opens() 
         "-o",
         "json",
     ]);
+    let values_file = home.path().join("values.yaml");
+    std::fs::write(&values_file, "nope: a value\n").unwrap();
+    std::fs::set_permissions(&values_file, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let values = home.run(&[
+        "stack",
+        "configure",
+        root_text,
+        "--values",
+        values_file.to_str().unwrap(),
+        "-o",
+        "json",
+    ]);
     let lock_of_a_group = home.run(&["stack", "lock", "delete", &format!("{root_text}/apps")]);
     let lock = home.run(&["stack", "lock", "delete", stack_text, "-o", "json"]);
     let outside = home.run(&["stack", "deploy", home.path().to_str().unwrap(), "--yes"]);
@@ -359,6 +371,12 @@ fn what_nobody_could_answer_stops_a_stack_command_before_the_passphrase_opens() 
     assert!(
         message.contains("no stack of boot, apps asks for nope"),
         "{message}"
+    );
+
+    let (_, message) = json_error(&values);
+    assert!(
+        message.contains("no stack of boot, apps asks for nope"),
+        "a value no stack asks for is refused before the passphrase opens: {message}"
     );
 
     assert_eq!(lock_of_a_group.status.code(), Some(1));
