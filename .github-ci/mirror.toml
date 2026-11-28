@@ -10,7 +10,12 @@ rev = "6b52380a5913615c8c45e0ed4bb7744f5e95201b"
 [[repositories]]
 git = "git@github.com:mirrorboards-dev/dev-cli-xstacks.git"
 path = "mirrorboards-core/mirrorboards-dev/dev-cli-xstacks"
-rev = "d21b75965679870473068f045670cb40fd463c01"
+rev = "096db50bff3bcc3aeaa3a694009e89df1f9036c6"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-dev/xstacks-xxx-cli.git"
+path = "mirrorboards-core/mirrorboards-dev/xstacks-xxx-cli"
+rev = "4f3c69c6d46c9ac322e3480551515fe2db12068b"
 
 [[repositories]]
 git = "git@github.com:mirrorboards-mirrornet/mirrornet-query-korea-api.git"
@@ -23,6 +28,16 @@ path = "mirrorboards-core/mirrorboards-mirrornet/mirrornet-rs"
 rev = "bc550cb921126c027536048a5527e408e0267669"
 
 [[repositories]]
+git = "git@github.com:mirrorboards-mirrornet/mirrornet-wallet-xxx-cli.git"
+path = "mirrorboards-core/mirrorboards-mirrornet/mirrornet-wallet-xxx-cli"
+rev = "0763bca7ed9dbe63442ae2728e8d59e7143f578e"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-mirrornet/mirrornet-xxx-cli.git"
+path = "mirrorboards-core/mirrorboards-mirrornet/mirrornet-xxx-cli"
+rev = "418856ed9cba78e2dbaabee873ae1855b5546c76"
+
+[[repositories]]
 git = "git@github.com:open-graphene/open-graphene.git"
 path = "mirrorboards-core/mirrorboards-open-graphene/open-graphene"
 rev = "dc55a8088f40a62ba858f0e14a91da2d36665584"
@@ -31,6 +46,26 @@ rev = "dc55a8088f40a62ba858f0e14a91da2d36665584"
 git = "git@github.com:mirrorboards-xauth/xauth-korea-api.git"
 path = "mirrorboards-core/mirrorboards-xauth/xauth-korea-api"
 rev = "535a5ebf2757bce48aceb13befc7e2352486477a"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xbilling/xbilling-xxx-cli.git"
+path = "mirrorboards-core/mirrorboards-xbilling/xbilling-xxx-cli"
+rev = "f3eb43133e8321a5fa45fc10de2ddd5cb4ddc9ef"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xgit/xgit-cli.git"
+path = "mirrorboards-core/mirrorboards-xgit/xgit-cli"
+rev = "af8fdc8334cb35f2ab9fc92dad253a2af4afc81d"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xgit/xgit-core.git"
+path = "mirrorboards-core/mirrorboards-xgit/xgit-core"
+rev = "af9506b7b14e3579a569f1033ce4c76dc19e7c63"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xgit/xgit-xxx-cli.git"
+path = "mirrorboards-core/mirrorboards-xgit/xgit-xxx-cli"
+rev = "5442cb7c48f19f4b29020b6a0ce6d736a58620e3"
 
 [[repositories]]
 git = "git@github.com:mirrorboards-xkeys/xkeys-auth-rs.git"
@@ -75,7 +110,7 @@ rev = "3696ae9175d96c724ebc8b8d504c55f3c38323a8"
 [[repositories]]
 git = "git@github.com:mirrorboards-xkeys/xkeys-xxx-cli.git"
 path = "mirrorboards-core/mirrorboards-xkeys/xkeys-xxx-cli"
-rev = "3e7f9739c77898e54d130b592cd07ab932c30536"
+rev = "44de82478ab4dc3b6d794129c371989efbe16370"
 
 [[repositories]]
 git = "git@github.com:mirrorboards-xmeta/xmeta-rust.git"
@@ -88,6 +123,11 @@ path = "mirrorboards-core/mirrorboards-xplatform/xplatform-korea-api"
 rev = "428657717aa2178ab0c05cf89505f54bc5e5f03b"
 
 [[repositories]]
+git = "git@github.com:mirrorboards-xsql/xsql-core.git"
+path = "mirrorboards-core/mirrorboards-xsql/xsql-core"
+rev = "a81c5cc0180a869495576172f03bd59577dca5a6"
+
+[[repositories]]
 git = "git@github.com:mirrorboards-xsql/xsql-pages.git"
 path = "mirrorboards-core/mirrorboards-xsql/xsql-pages"
 rev = "c05df21e973e4b12f1997abc33809522c6bb9fc6"
@@ -95,17 +135,28 @@ rev = "c05df21e973e4b12f1997abc33809522c6bb9fc6"
 [[repositories]]
 git = "git@github.com:mirrorboards-xsql/xsql-protocol.git"
 path = "mirrorboards-core/mirrorboards-xsql/xsql-protocol"
-rev = "6614f5e8fa410fe3f1e0e34a16836e0a61a1aed2"
+rev = "45e39f68306bc80295601864333235d27ac39653"
+
+# The Turso fork of XSQL, at its branch `xsql`.
+[[repositories]]
+git = "git@github.com:mirrorboards-xsql/xsql-turso.git"
+path = "mirrorboards-core/mirrorboards-xsql/xsql-turso"
+rev = "441fac256d62cc91d6f8bd05b868e3cb31a07c5a"
+
+[[repositories]]
+git = "git@github.com:mirrorboards-xsql/xsql-xxx-cli.git"
+path = "mirrorboards-core/mirrorboards-xsql/xsql-xxx-cli"
+rev = "7e3cead86f4bfe7e08e3241b9f40730e76925efa"
 
 [[repositories]]
 git = "git@github.com:mirrorboards/mirrorboard-xxx-cli.git"
 path = "mirrorboards-core/mirrorboards/mirrorboard-xxx-cli"
-rev = "defa1062cdbf77ef26ab78da35fbf0ea4dd29cac"
+rev = "054019e22d22cc3e16cbdeb1da28c8dabaf12311"
 
 [[repositories]]
 git = "git@github.com:mirrorboards/mirrorboards-mirrorboard-pulumi.git"
 path = "mirrorboards-core/mirrorboards/mirrorboards-mirrorboard-pulumi"
-rev = "8a8957a4ffe64f06a8322c4bcaa74e5c0bb1c009"
+rev = "3e4a6c3027868f158e7fe3ae25b0616d64597fee"
 
 [[repositories]]
 git = "git@github.com:pulumi-labs/pulumi-rust.git"
