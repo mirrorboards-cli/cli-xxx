@@ -98,6 +98,8 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     ("xxx sql snapshot", "database"),
     // Follows the node's subscription, block by block, not a list every five seconds.
     ("xxx wallet get_dynamic_global_properties", "watch"),
+    // Follows the deployment's stream in XSystem until it ends, not a list every five seconds.
+    ("xxx deployment sign", "watch"),
     ("xxx billing dues show", "day"),
     ("xxx billing settlement list", "day"),
     ("xxx billing record list", "after"),

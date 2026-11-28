@@ -55,6 +55,14 @@ lines under its version, and the section becomes the notes of the GitHub release
   `mirrorboard withdraw`). A locked vault opens for the command only; the secret flags need
   `--identity`, since signing for every identity may open several vaults. The journal of signing
   is `~/.config/mirrorboards/deployment-sign/`; a signing begun with xx is finished with xx.
+- `xxx deployment sign <CODE> --watch` and `xxx deployment watch <CODE>`: the deployment followed
+  live after signing, or without signing, until it is done (exit 0), refused, withdrawn or its
+  run failed (exit 1, codes `deployment_refused`, `deployment_withdrawn`, `run_failed`); Ctrl+C
+  while it waits exits 3. Every change is shown on the way: who signed, who approved, how each
+  run ended; with `-o json` one object per line, `{"event": "end", "state": …}` last. The changes
+  come from XSystem's stream (`deployments/stream/by_code`, Server-Sent Events), which a broken
+  connection opens again from the last change. Waiting for further lists in `sign` follows the
+  same stream instead of reading the deployment every three seconds.
 - `xxx billing usage show`, `billing room show <ROOM>`, `billing dues show [--day <DAY>]`,
   `billing record list` and `billing settlement list [--day <DAY>]` (in xx `billing usage`,
   `room`, `dues`, `records`, `settlements`), reading as `--identity` or the only identity with an

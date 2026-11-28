@@ -1210,6 +1210,42 @@ fn deploy_and_sign_refuse_what_does_not_go_together_before_reaching_anything() {
 }
 
 #[test]
+fn watching_a_deployment_refuses_what_does_not_go_together_before_reaching_any_xsystem() {
+    let home = Home::new();
+
+    let watch_without_waiting = home.run(&[
+        "deployment",
+        "sign",
+        "xsystem.acta.network/7K2F-9QXM-AC5T",
+        "--watch",
+        "--no-wait",
+    ]);
+    let code_without_its_xsystem =
+        home.run(&["deployment", "watch", "7K2F-9QXM-AC5T", "-o", "json"]);
+    let refuse_that_watches = home.run(&[
+        "deployment",
+        "refuse",
+        "xsystem.acta.network/7K2F-9QXM-AC5T",
+        "--watch",
+    ]);
+
+    assert_eq!(watch_without_waiting.status.code(), Some(2));
+    assert!(stderr(&watch_without_waiting).contains("--no-wait"));
+    assert_eq!(code_without_its_xsystem.status.code(), Some(1));
+    assert_eq!(json_error(&code_without_its_xsystem).0, "failed");
+    assert!(
+        json_error(&code_without_its_xsystem)
+            .1
+            .contains("names no XSystem")
+    );
+    assert_eq!(
+        refuse_that_watches.status.code(),
+        Some(2),
+        "a refusal ends the deployment: there is nothing to follow"
+    );
+}
+
+#[test]
 fn started_as_the_provider_xxx_serves_it_and_prints_its_port_first() {
     let home = Home::new();
     let folder = home.path().join("plugins");

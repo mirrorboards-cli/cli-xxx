@@ -58,6 +58,12 @@ pub enum ErrorCode {
     /// The vault's session was opened by a program that does not know a request of xxx.
     SessionOutdated,
     NetworkNotFound,
+    /// A followed deployment ended because an owner refused a proposal of it.
+    DeploymentRefused,
+    /// A followed deployment ended because infra withdrew what was left to sign.
+    DeploymentWithdrawn,
+    /// A followed deployment ended because its run failed.
+    RunFailed,
 }
 
 impl CommandError {
