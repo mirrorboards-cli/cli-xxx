@@ -108,7 +108,8 @@ lines under its version, and the section becomes the notes of the GitHub release
   MBT… or `<IDENTITY>[:<ROLE>]`), the ten writes of data rooms, members and card grants
   (`create_data_room` … `remove_content_card`; the vault seals the room keys) and
   `create_fee_grant|update_fee_grant|revoke_fee_grant`, and `sign_transaction`, `sign_transaction2`,
-  `add_transaction_signature` (`--broadcast` also sends it) and `broadcast_transaction`:
+  `add_transaction_signature` (`--broadcast` also sends it), `broadcast_transaction` and
+  `import_balance` (the identity's keys in place of WIF keys):
   the writes of the wallet take `--identity <IDENTITY>` (and `--vault`), the secret flags of the
   vault, which opens for the command only, and `--preview` in place of cli_wallet's
   `broadcast false`.

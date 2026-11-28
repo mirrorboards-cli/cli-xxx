@@ -16,6 +16,7 @@ mod fee_grant_writes;
 mod governance;
 mod history;
 mod htlc_writes;
+mod import_balance;
 mod market;
 mod market_writes;
 mod messages;
@@ -109,6 +110,9 @@ pub enum Command {
 
     #[command(flatten)]
     TransactionWrites(transaction_writes::Command),
+
+    #[command(flatten)]
+    ImportBalance(import_balance::Command),
 }
 
 impl Command {
@@ -135,6 +139,7 @@ impl Command {
             Self::RoomWrites(command) => command.format(),
             Self::FeeGrantWrites(command) => command.format(),
             Self::TransactionWrites(command) => command.format(),
+            Self::ImportBalance(command) => command.format(),
         };
 
         match format {
@@ -172,6 +177,7 @@ pub fn run(command: &Command) -> CommandResult {
         Command::RoomWrites(command) => runtime.block_on(room_writes::run(command)),
         Command::FeeGrantWrites(command) => runtime.block_on(fee_grant_writes::run(command)),
         Command::TransactionWrites(command) => runtime.block_on(transaction_writes::run(command)),
+        Command::ImportBalance(command) => runtime.block_on(import_balance::run(command)),
     }
 }
 

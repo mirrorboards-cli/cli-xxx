@@ -2740,6 +2740,7 @@ name = "mirrornet-wallet-xxx-cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "bs58",
  "cli-runtime",
  "graphene-chain-mirrornet-api",
  "graphene-chain-mirrornet-bindings",
@@ -2749,6 +2750,7 @@ dependencies = [
  "open-graphene-core",
  "open-graphene-fc",
  "open-graphene-transport",
+ "ripemd",
  "serde",
  "serde_json",
  "sha2 0.10.9",
