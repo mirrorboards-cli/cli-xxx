@@ -8,6 +8,7 @@ pub mod completion;
 pub mod deployment;
 pub mod git;
 pub mod identity;
+pub mod meta;
 pub mod mirrorboard;
 pub mod release;
 pub mod sql;

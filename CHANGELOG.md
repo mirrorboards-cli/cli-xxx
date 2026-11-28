@@ -7,6 +7,15 @@ lines under its version, and the section becomes the notes of the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- `xxx meta run <ROOM> <KIND>.<OPERATION> [<NAME>=<VALUE>...] --identity <IDENTITY> [--as
+  <ACCOUNT>] [-o json]`: an XMeta operation of a room run from the description the room keeps in
+  `xmeta_operations`, its parameters checked by name and type before anything is sent;
+  `<NAME>=@<PATH>` gives a local file to a file parameter. A write sends its files, its row and,
+  when a row changed, its event, in this order, and says which of them went; a read prints its
+  rows. Only the identity of `--identity` signs. Its flow is in xmeta-xxx-cli.
+
 ## [0.2.0] - 2026-11-28
 
 ### Added

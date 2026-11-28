@@ -1377,6 +1377,69 @@ fn git_refuses_what_does_not_go_together_before_reaching_anything() {
 }
 
 #[test]
+fn meta_run_refuses_what_does_not_go_together_before_reaching_anything() {
+    let home = Home::new();
+    home.add_vault("kacper", &["kacper-dela"]);
+
+    let without_identity = home.run(&["meta", "run", "1.24.1", "library.upload_pdf"]);
+    let no_kind = home.run(&[
+        "meta",
+        "run",
+        "1.24.1",
+        "upload_pdf",
+        "--identity",
+        "kacper-dela",
+        "-o",
+        "json",
+    ]);
+    let no_value = home.run(&[
+        "meta",
+        "run",
+        "1.24.1",
+        "library.upload_pdf",
+        "title",
+        "--identity",
+        "kacper-dela",
+        "-o",
+        "json",
+    ]);
+    let unknown_network = home.run(&[
+        "meta",
+        "run",
+        "1.24.1",
+        "library.upload_pdf",
+        "title=Metacybernetyka",
+        "--identity",
+        "kacper-dela",
+        "--network",
+        "testnet",
+        "-o",
+        "json",
+    ]);
+    let unknown_identity = home.run(&[
+        "meta",
+        "run",
+        "1.24.1",
+        "library.upload_pdf",
+        "title=Metacybernetyka",
+        "--identity",
+        "jan-broniowski",
+        "-o",
+        "json",
+    ]);
+
+    assert_eq!(without_identity.status.code(), Some(2));
+    assert!(json_error(&no_kind).1.contains("<KIND>.<OPERATION>"));
+    assert!(json_error(&no_value).1.contains("<NAME>=<VALUE>"));
+    assert_eq!(json_error(&unknown_network).0, "network_not_found");
+    assert_eq!(json_error(&unknown_identity).0, "identity_not_found");
+    for output in [&no_kind, &no_value, &unknown_network, &unknown_identity] {
+        assert_eq!(output.status.code(), Some(1));
+        assert!(!stderr(output).contains("Running"), "{}", stderr(output));
+    }
+}
+
+#[test]
 fn git_starts_the_helper_by_its_name_and_says_how_git_runs_it() {
     let home = Home::new();
     let helper = home.path().join("git-remote-xgit");

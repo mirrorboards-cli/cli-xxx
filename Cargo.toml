@@ -56,6 +56,8 @@ cli-runtime = { path = "../cli-runtime", features = ["rooms"] }
 xgit-xxx-cli = { path = "../../mirrorboards-xgit/xgit-xxx-cli" }
 # The room database commands: query, exec, export, snapshot.
 xsql-xxx-cli = { path = "../../mirrorboards-xsql/xsql-xxx-cli" }
+# The XMeta operations of rooms: meta run, from the description the room keeps.
+xmeta-xxx-cli = { path = "../../mirrorboards-xmeta/xmeta-xxx-cli" }
 # The billing reads: usage, a room, the dues of a day, records and settlements.
 xbilling-xxx-cli = { path = "../../mirrorboards-xbilling/xbilling-xxx-cli" }
 # The mirrorboard and deployment flows: XSystem, the instance's .stacks, the pinned Pulumi, and the

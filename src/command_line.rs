@@ -8,8 +8,8 @@ use std::process::ExitCode;
 use clap::{CommandFactory, Parser, Subcommand};
 
 use crate::commands::{
-    account, billing, card, company, completion, deployment, git, identity, mirrorboard, release,
-    sql, stack, update, vault, version, wallet,
+    account, billing, card, company, completion, deployment, git, identity, meta, mirrorboard,
+    release, sql, stack, update, vault, version, wallet,
 };
 use crate::outcome::{CommandError, CommandResult, EXIT_FAILED};
 use crate::output::Format;
@@ -63,6 +63,10 @@ enum Command {
     #[command(subcommand, disable_help_subcommand = true)]
     Sql(sql::Command),
 
+    /// Rooms' XMeta operations: run one, its parameters checked against the room's description
+    #[command(subcommand, disable_help_subcommand = true)]
+    Meta(meta::Command),
+
     /// Pulumi platforms and the passphrase slots of stacks: init, deploy, configure, destroy
     #[command(subcommand, disable_help_subcommand = true)]
     Stack(stack::Command),
@@ -105,6 +109,7 @@ impl Command {
             Self::Card(command) => command.output_format(),
             Self::Git(command) => command.output_format(),
             Self::Sql(command) => command.output_format(),
+            Self::Meta(command) => command.output_format(),
             Self::Stack(command) => command.output_format(),
             Self::Billing(command) => command.output_format(),
             Self::Wallet(command) => command.output_format(),
@@ -205,6 +210,7 @@ fn run(command: &Command) -> CommandResult {
         Command::Card(command) => card::run(command),
         Command::Git(command) => git::run(command),
         Command::Sql(command) => sql::run(command),
+        Command::Meta(command) => meta::run(command),
         Command::Stack(command) => stack::run(command),
         Command::Billing(command) => billing::run(command),
         Command::Wallet(command) => wallet::run(command),
