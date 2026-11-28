@@ -141,6 +141,9 @@ lines under its version, and the section becomes the notes of the GitHub release
 
 ### Changed
 
+- `mirrorboard deploy` with text, with `--preview` and without, shows Pulumi's own output first,
+  as Pulumi prints it (coloured on a terminal), and the signatures on the chain under it;
+  `-o json` and `-o markdown` carry no output of Pulumi.
 - Every list fits the terminal the same way: its lines are cut with "…" at the terminal's width,
   and `vault list` shows where a vault syncs shortly (`file <NAME>.xkeys`, `server <HOST>`); a
   framed table (`vault list -o table`, `sql query`) wraps inside its cells. In a pipe and with

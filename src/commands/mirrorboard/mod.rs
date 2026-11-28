@@ -16,6 +16,9 @@ use self::deploy::{DEPLOY_EXAMPLES, DeployArguments, deploy};
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Deploy an instance: infra's identity runs it, and its owners sign what infra may not
+    ///
+    /// With text, Pulumi's own output comes first, as Pulumi prints it, and the signatures on the
+    /// chain under it; -o json and -o markdown carry no output of Pulumi.
     #[command(after_long_help = DEPLOY_EXAMPLES)]
     Deploy(DeployArguments),
 
