@@ -74,7 +74,8 @@ impl CommandError {
         }
     }
 
-    /// The error as one JSON object, for `-o json`.
+    /// The error as one JSON object on one line, for `-o json`: a command that prints one object
+    /// per line, as with `--watch`, ends with it as one more line.
     pub fn to_json(&self) -> String {
         let object = serde_json::json!({
             "error": {
@@ -83,7 +84,7 @@ impl CommandError {
             },
         });
 
-        serde_json::to_string_pretty(&object).expect("an error is always JSON")
+        serde_json::to_string(&object).expect("an error is always JSON")
     }
 }
 
@@ -100,11 +101,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_error_in_json_is_one_object_with_its_code_and_message() {
+    fn an_error_in_json_is_one_object_on_one_line_with_its_code_and_message() {
         let error = CommandError::new(ErrorCode::VaultLocked, "the vault releases is locked");
 
-        let object: serde_json::Value = serde_json::from_str(&error.to_json()).unwrap();
+        let written = error.to_json();
+        let object: serde_json::Value = serde_json::from_str(&written).unwrap();
 
+        assert!(!written.contains('\n'), "one line: {written}");
         assert_eq!(
             object,
             serde_json::json!({
