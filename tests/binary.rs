@@ -1355,3 +1355,68 @@ fn git_starts_the_helper_by_its_name_and_says_how_git_runs_it() {
     assert!(started.stdout.is_empty());
     assert!(String::from_utf8_lossy(&started.stderr).contains("git runs it for xgit:// remotes"));
 }
+
+#[test]
+fn accounts_and_companies_refuse_what_does_not_go_together_before_reaching_anything() {
+    let home = Home::new();
+    home.add_vault("accounts-ai", &["ai-payer"]);
+
+    let nobody_pays = home.run(&["account", "create", "ai-new", "--vault", "accounts-ai"]);
+    let two_payers = home.run(&[
+        "account",
+        "create",
+        "ai-new",
+        "--vault",
+        "accounts-ai",
+        "--registrar",
+        "ai-payer",
+        "--xsystem",
+        "xsystem.acta.network",
+    ]);
+    let new_identity_without_vault = home.run(&[
+        "account",
+        "create",
+        "ai-new",
+        "--registrar",
+        "ai-payer",
+        "-o",
+        "json",
+    ]);
+    let new_identity_on_unknown_network = home.run(&[
+        "account",
+        "create",
+        "ai-new",
+        "--vault",
+        "accounts-ai",
+        "--registrar",
+        "ai-payer",
+        "--network",
+        "testnet",
+        "-o",
+        "json",
+    ]);
+    let update_of_no_key = home.run(&["account", "update", "ai-payer", "--identity", "ai-payer"]);
+    let company_without_members = home.run(&[
+        "company",
+        "create",
+        "ai-company-2",
+        "--identity",
+        "ai-payer",
+        "--xsystem",
+        "xsystem.acta.network",
+        "--threshold",
+        "50",
+    ]);
+
+    assert_eq!(nobody_pays.status.code(), Some(2));
+    assert_eq!(two_payers.status.code(), Some(2));
+    let (code, message) = json_error(&new_identity_without_vault);
+    assert_eq!(code, "identity_not_found");
+    assert!(message.contains("--vault"), "{message}");
+    assert_eq!(
+        json_error(&new_identity_on_unknown_network).0,
+        "network_not_found"
+    );
+    assert_eq!(update_of_no_key.status.code(), Some(2));
+    assert_eq!(company_without_members.status.code(), Some(2));
+}

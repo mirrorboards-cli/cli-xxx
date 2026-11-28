@@ -71,6 +71,14 @@ lines under its version, and the section becomes the notes of the GitHub release
   `xx.as`, `xx.network`), so a clone of xx works with xxx. `git upload` takes `--message` only
   (in xx also `-m`: only `-o` has a short name). The link `git-remote-xgit` points to one program
   at a time; only `xxx git install` turns it from xx to xxx.
+- `xxx account create <NAME> (--registrar <IDENTITY> | --xsystem <HOST>) [--fund] [--preview]`,
+  `account link <ACCOUNT>` and `account update <ACCOUNT> --owner-key|--active-key|--memo-key
+  <KEY>`, `xxx company create <NAME> --xsystem <HOST> --member <ACCOUNT=WEIGHT>… --threshold <N>`
+  and `company update <ACCOUNT>`, and `xxx card read <CARD> <FILE>`, on mirrornet-xxx-cli (in xx
+  `wallet create_account`, `link_identity`, `update_account_keys`, `create_company_account`,
+  `update_company_account` and `read_content_card`, NX-2). Who acts is `--identity`; the founder
+  of a company is the identity that acts. `account create` makes the identity in `--vault` when
+  no vault has it. A `KEY` is `MBT…` or an identity's name.
 - `xxx stack init|deploy|configure|destroy|env <PATH>`, on xstacks-xxx-cli and the engine of
   xstacks: the object is a directory, a stack (`Pulumi.yaml`), a group (`deploy.yaml`) or a whole
   platform (`platform.yaml`), so `--all`, `--stack` and a group's name of `xstacks` are gone. The

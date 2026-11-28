@@ -8,8 +8,8 @@ use std::process::ExitCode;
 use clap::{CommandFactory, Parser, Subcommand};
 
 use crate::commands::{
-    billing, completion, deployment, git, identity, mirrorboard, release, sql, stack, update,
-    vault, version, wallet,
+    account, billing, card, company, completion, deployment, git, identity, mirrorboard, release,
+    sql, stack, update, vault, version, wallet,
 };
 use crate::outcome::{CommandError, CommandResult, EXIT_FAILED};
 use crate::output::Format;
@@ -42,6 +42,18 @@ enum Command {
     /// Deployments of mirrorboard instances: owners sign or refuse, infra withdraws
     #[command(subcommand, disable_help_subcommand = true)]
     Deployment(deployment::Command),
+
+    /// Chain accounts of identities: make them, bind them, change their keys
+    #[command(subcommand, disable_help_subcommand = true)]
+    Account(account::Command),
+
+    /// Company accounts, signed by their members with weights
+    #[command(subcommand, disable_help_subcommand = true)]
+    Company(company::Command),
+
+    /// The content of cards of encrypted rooms
+    #[command(subcommand, disable_help_subcommand = true)]
+    Card(card::Command),
 
     /// Rooms' git repositories: list and upload files, clone them for plain git
     #[command(subcommand, disable_help_subcommand = true)]
@@ -88,6 +100,9 @@ impl Command {
             Self::Identity(command) => command.output_format(),
             Self::Mirrorboard(command) => command.output_format(),
             Self::Deployment(command) => command.output_format(),
+            Self::Account(command) => command.output_format(),
+            Self::Company(command) => command.output_format(),
+            Self::Card(command) => command.output_format(),
             Self::Git(command) => command.output_format(),
             Self::Sql(command) => command.output_format(),
             Self::Stack(command) => command.output_format(),
@@ -185,6 +200,9 @@ fn run(command: &Command) -> CommandResult {
         Command::Identity(command) => identity::run(command),
         Command::Mirrorboard(command) => mirrorboard::run(command),
         Command::Deployment(command) => deployment::run(command),
+        Command::Account(command) => account::run(command),
+        Command::Company(command) => company::run(command),
+        Command::Card(command) => card::run(command),
         Command::Git(command) => git::run(command),
         Command::Sql(command) => sql::run(command),
         Command::Stack(command) => stack::run(command),
