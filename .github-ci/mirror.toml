@@ -15,7 +15,7 @@ rev = "9c6ce5334d2b4fa282201d1c59ee2521d28cd8f9"
 [[repositories]]
 git = "git@github.com:mirrorboards-dev/xstacks-xxx-cli.git"
 path = "mirrorboards-core/mirrorboards-dev/xstacks-xxx-cli"
-rev = "fbf7b4365045121d964c3e97030fa38b27886a85"
+rev = "aa9a106d25883957f0560226956550fc47bf4cb5"
 
 [[repositories]]
 git = "git@github.com:mirrorboards-mirrornet/mirrornet-query-korea-api.git"
@@ -151,7 +151,7 @@ rev = "5e81dcf77744435bdb0f241bbf34a31e7bc82388"
 [[repositories]]
 git = "git@github.com:mirrorboards/mirrorboard-xxx-cli.git"
 path = "mirrorboards-core/mirrorboards/mirrorboard-xxx-cli"
-rev = "054019e22d22cc3e16cbdeb1da28c8dabaf12311"
+rev = "30c7a5c63b53ba68fa3a032b2042625278823c94"
 
 [[repositories]]
 git = "git@github.com:mirrorboards/mirrorboards-mirrorboard-pulumi.git"
