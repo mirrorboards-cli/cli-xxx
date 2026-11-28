@@ -109,7 +109,8 @@ lines under its version, and the section becomes the notes of the GitHub release
   (`create_data_room` … `remove_content_card`; the vault seals the room keys) and
   `create_fee_grant|update_fee_grant|revoke_fee_grant`, and `sign_transaction`, `sign_transaction2`,
   `add_transaction_signature` (`--broadcast` also sends it), `broadcast_transaction` and
-  `import_balance` (the identity's keys in place of WIF keys):
+  `import_balance` (the identity's keys in place of WIF keys), `create_content_card` and
+  `update_content_card` (the sealed content goes to the network's XGit; in xx also `--xgit`):
   the writes of the wallet take `--identity <IDENTITY>` (and `--vault`), the secret flags of the
   vault, which opens for the command only, and `--preview` in place of cli_wallet's
   `broadcast false`.

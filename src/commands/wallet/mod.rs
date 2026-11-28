@@ -11,6 +11,7 @@ mod account_writes;
 mod accounts;
 mod asset_writes;
 mod assets;
+mod card_content;
 mod chain;
 mod fee_grant_writes;
 mod governance;
@@ -113,6 +114,9 @@ pub enum Command {
 
     #[command(flatten)]
     ImportBalance(import_balance::Command),
+
+    #[command(flatten)]
+    CardContent(card_content::Command),
 }
 
 impl Command {
@@ -140,6 +144,7 @@ impl Command {
             Self::FeeGrantWrites(command) => command.format(),
             Self::TransactionWrites(command) => command.format(),
             Self::ImportBalance(command) => command.format(),
+            Self::CardContent(command) => command.format(),
         };
 
         match format {
@@ -178,6 +183,7 @@ pub fn run(command: &Command) -> CommandResult {
         Command::FeeGrantWrites(command) => runtime.block_on(fee_grant_writes::run(command)),
         Command::TransactionWrites(command) => runtime.block_on(transaction_writes::run(command)),
         Command::ImportBalance(command) => runtime.block_on(import_balance::run(command)),
+        Command::CardContent(command) => runtime.block_on(card_content::run(command)),
     }
 }
 
