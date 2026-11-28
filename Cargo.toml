@@ -21,7 +21,7 @@ path = "src/main.rs"
 anyhow = "1"
 # The days and instants of billing's --since, --until and --day.
 jiff = "0.2"
-# `xxx vault list -o table`: framed cells of several lines.
+# Framed lists (output.rs): `xxx vault list -o table` with cells of several lines, `sql query`.
 comfy-table = { version = "7.1", default-features = false }
 clap = { version = "4.5", features = ["derive", "wrap_help"] }
 # `xxx completion`: Tab completion that asks xxx itself, so it knows the vaults, identities and
@@ -38,6 +38,8 @@ reqwest = { version = "0.12", default-features = false }
 self_update = { version = "0.42", default-features = false, features = ["archive-tar", "compression-flate2", "rustls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# The width of the terminal every list fits (output.rs).
+terminal_size = "0.4"
 sha2 = "0.10"
 # The folder `xxx release publish` downloads a draft's archives into.
 tempfile = "3"

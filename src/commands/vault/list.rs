@@ -7,7 +7,7 @@ use xkeys_xxx_cli::listing::{VaultSummary, summaries};
 
 use super::{guards_text, seconds_now, time_until, vaults};
 use crate::outcome::{CommandResult, Outcome};
-use crate::output::print_json;
+use crate::output::{framed_table, print_columns, print_json, terminal_width};
 
 pub const LIST_EXAMPLES: &str = "Examples:
   xxx vault list
@@ -73,15 +73,37 @@ fn status_text(vault: &VaultSummary, now: u64) -> String {
     }
 }
 
-fn sync_text(vault: &VaultSummary) -> String {
+/// Where the vault syncs: on a terminal shortly, `file <NAME>.xkeys` or `server <HOST>`; whole
+/// in a pipe.
+fn sync_text(vault: &VaultSummary, short: bool) -> String {
     let Some(sync) = &vault.sync else {
         return "this computer only".to_owned();
     };
 
-    match sync.changes_waiting {
-        true => format!("{} (changes waiting)", sync.place),
+    let place = match short {
+        true => short_place(&sync.place),
         false => sync.place.clone(),
+    };
+
+    match sync.changes_waiting {
+        true => format!("{place} (changes waiting)"),
+        false => place,
     }
+}
+
+/// `file:///…/acta-network.xkeys` as `file acta-network.xkeys`, `https://xkeys.example/` as
+/// `server xkeys.example`.
+fn short_place(place: &str) -> String {
+    if let Some(path) = place.strip_prefix("file://") {
+        let name = path.rsplit('/').next().unwrap_or(path);
+
+        return format!("file {name}");
+    }
+
+    let without_scheme = place.split_once("://").map_or(place, |(_, rest)| rest);
+    let host = without_scheme.split('/').next().unwrap_or(without_scheme);
+
+    format!("server {host}")
 }
 
 fn identities_text(vault: &VaultSummary) -> String {
@@ -107,49 +129,27 @@ fn print_lines(listed: &[VaultSummary], now: u64) {
         return;
     }
 
-    let header = [
-        "VAULT".to_owned(),
-        "STATUS".to_owned(),
-        "PORTABLE".to_owned(),
-        "LOCAL".to_owned(),
-        "SYNC".to_owned(),
-        "IDENTITIES".to_owned(),
-    ];
-    let mut rows = vec![header];
+    let short = terminal_width().is_some();
+    let header = ["VAULT", "STATUS", "PORTABLE", "LOCAL", "SYNC", "IDENTITIES"];
+    let mut rows = vec![header.map(str::to_owned).to_vec()];
     for vault in listed {
-        let row = [
+        let row = vec![
             vault.name.clone(),
             status_text(vault, now),
             guards_text(&vault.portable_guards),
             guards_text(&vault.local_guards),
-            sync_text(vault),
+            sync_text(vault, short),
             identities_text(vault),
         ];
         rows.push(row);
     }
 
-    let columns = rows[0].len();
-    let widths: Vec<usize> = (0..columns)
-        .map(|column| {
-            rows.iter()
-                .map(|row| row[column].chars().count())
-                .max()
-                .unwrap_or(0)
-        })
-        .collect();
-
-    for row in &rows {
-        let cells: Vec<String> = row
-            .iter()
-            .zip(&widths)
-            .map(|(cell, width)| format!("{cell:width$}"))
-            .collect();
-        println!("{}", cells.join("  ").trim_end());
-    }
+    print_columns(&rows);
 }
 
 fn print_framed(listed: &[VaultSummary], now: u64) {
-    let mut table = comfy_table::Table::new();
+    let short = terminal_width().is_some();
+    let mut table = framed_table();
     table.load_preset(comfy_table::presets::UTF8_FULL);
     table.set_header(["Vault", "Status", "Guards", "Sync", "Identities"]);
 
@@ -188,10 +188,26 @@ fn print_framed(listed: &[VaultSummary], now: u64) {
             vault.name.clone(),
             status_text(vault, now),
             guards,
-            sync_text(vault),
+            sync_text(vault, short),
             identities,
         ]);
     }
 
     println!("{table}");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_place_is_shown_shortly_as_its_file_or_its_server() {
+        let file = "file:///Users/me/credentials/acta-network/acta-network.xkeys";
+
+        assert_eq!(short_place(file), "file acta-network.xkeys");
+        assert_eq!(
+            short_place("https://xkeys.mirrorboards.network/"),
+            "server xkeys.mirrorboards.network"
+        );
+    }
 }

@@ -12,7 +12,7 @@ use xkeys_xxx_cli::guard_change::{
 
 use super::{chosen_vaults, opening_error, vaults};
 use crate::outcome::{CommandError, CommandResult, ErrorCode, Outcome};
-use crate::output::{Format, OutputArgs, print_json};
+use crate::output::{Format, OutputArgs, print_columns, print_json};
 use crate::secrets::{LocalPasswordArgs, PinArgs, RecoveryCodeArgs, SecretSource, read_secret};
 use crate::terminal::{self, YesArgs};
 
@@ -179,10 +179,17 @@ fn list(arguments: &ListArguments) -> CommandResult {
             print_json(&listed)?;
         }
         Format::Text => {
-            println!("SCOPE     KIND            ID");
+            let header = vec!["SCOPE".to_owned(), "KIND".to_owned(), "ID".to_owned()];
+            let mut rows = vec![header];
             for guard in &guards {
-                println!("{:<9} {:<15} {}", guard.scope, guard.kind, guard.id);
+                rows.push(vec![
+                    guard.scope.to_string(),
+                    guard.kind.to_string(),
+                    guard.id.to_string(),
+                ]);
             }
+
+            print_columns(&rows);
         }
     }
 

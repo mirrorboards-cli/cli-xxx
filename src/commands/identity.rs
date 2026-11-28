@@ -12,7 +12,7 @@ use xkeys_xxx_cli::{Vault, Vaults};
 use crate::commands::vault::opening_error;
 use crate::identity::{VaultCatalog, read_catalogs};
 use crate::outcome::{CommandError, CommandResult, ErrorCode, Outcome};
-use crate::output::{Format, OutputArgs, print_json};
+use crate::output::{Format, OutputArgs, print_columns, print_json};
 use crate::secrets::VaultSecretArgs;
 use crate::terminal;
 
@@ -188,7 +188,7 @@ fn only_the_vault(
 }
 
 fn print_lines(listed: &IdentityList) {
-    let mut rows = vec![[
+    let mut rows = vec![vec![
         "IDENTITY".to_owned(),
         "VAULT".to_owned(),
         "ACCOUNTS".to_owned(),
@@ -208,25 +208,10 @@ fn print_lines(listed: &IdentityList) {
             false => identity.name.clone(),
         };
 
-        rows.push([name, identity.vault.clone(), accounts]);
+        rows.push(vec![name, identity.vault.clone(), accounts]);
     }
 
-    let widths: Vec<usize> = (0..3)
-        .map(|column| {
-            rows.iter()
-                .map(|row| row[column].chars().count())
-                .max()
-                .unwrap_or(0)
-        })
-        .collect();
-    for row in &rows {
-        let cells: Vec<String> = row
-            .iter()
-            .zip(&widths)
-            .map(|(cell, width)| format!("{cell:width$}"))
-            .collect();
-        println!("{}", cells.join("  ").trim_end());
-    }
+    print_columns(&rows);
 
     if !listed.vaults_unknown.is_empty() {
         eprintln!(

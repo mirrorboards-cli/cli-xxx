@@ -7,15 +7,15 @@ use std::path::PathBuf;
 
 use anyhow::Context;
 use clap::{Args, Subcommand, ValueEnum};
-use xgit_xxx_cli::list::ListFormat;
-use xgit_xxx_cli::options::RoomOptions;
+use xgit_xxx_cli::list::RoomFile;
+use xgit_xxx_cli::options::{RoomOptions, size_text};
 use xgit_xxx_cli::upload::OutputFormat;
 use xgit_xxx_cli::{clone, filter_process, in_repository, install, list, upload};
 
 use crate::identity::PersonArgs;
 use crate::network::{NetworkArgs, find_network, networks_file};
 use crate::outcome::{CommandError, CommandResult, Outcome};
-use crate::output::{Format, OutputArgs};
+use crate::output::{Format, OutputArgs, print_columns};
 use crate::secrets::VaultSecretArgs;
 use crate::session::CommandSessions;
 
@@ -262,21 +262,62 @@ pub struct ListArguments {
 }
 
 async fn run_list(arguments: &ListArguments) -> CommandResult {
-    let output = match arguments.format {
-        ListOutput::Text => ListFormat::Text,
-        ListOutput::Name => ListFormat::Name,
-        ListOutput::Json => ListFormat::Json,
-    };
     let request = list::Arguments {
         room: arguments.room.options()?,
         path: arguments.path.clone(),
         branch: arguments.branch.clone(),
-        output,
     };
 
-    list::run(request, &arguments.room.sessions()).await?;
+    let files = list::run(request, &arguments.room.sessions()).await?;
+
+    match arguments.format {
+        ListOutput::Text => print_file_columns(&files),
+        ListOutput::Name => {
+            for file in &files {
+                println!("{}", file.path);
+            }
+        }
+        ListOutput::Json => {
+            let entries: Vec<serde_json::Value> = files
+                .iter()
+                .map(|file| {
+                    serde_json::json!({
+                        "path": file.path,
+                        "size": file.size,
+                        "object": file.object,
+                    })
+                })
+                .collect();
+
+            println!("{}", serde_json::json!({ "files": entries }));
+        }
+    }
 
     Ok(Outcome::Done)
+}
+
+/// `PATH  SIZE  STORED`: whether XGit keeps the file in the commit or as a content object.
+fn print_file_columns(files: &[RoomFile]) {
+    if files.is_empty() {
+        return;
+    }
+
+    let header = vec!["PATH".to_owned(), "SIZE".to_owned(), "STORED".to_owned()];
+    let mut rows = vec![header];
+    for file in files {
+        let stored = match file.object {
+            Some(_) => "object",
+            None => "commit",
+        };
+
+        rows.push(vec![
+            file.path.clone(),
+            size_text(file.size),
+            stored.to_owned(),
+        ]);
+    }
+
+    print_columns(&rows);
 }
 
 // xxx git upload

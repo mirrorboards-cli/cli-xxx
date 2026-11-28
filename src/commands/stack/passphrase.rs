@@ -11,7 +11,7 @@ use xstacks_xxx_cli::slots::{SlotEntry, SlotHolder, SlotKind, add, list, remove}
 
 use super::{find_identity, path_or_here, vault_identity};
 use crate::outcome::{CommandResult, Outcome};
-use crate::output::{Format, OutputArgs, print_json};
+use crate::output::{Format, OutputArgs, print_json, print_list_line};
 use crate::secrets::VaultSecretArgs;
 use crate::session::{CommandSessions, session_error};
 
@@ -181,7 +181,7 @@ fn run_list(arguments: &ListArguments) -> CommandResult {
         }
         ListFormat::Text => {
             for slot in &slots {
-                println!("{}", slot_line(slot));
+                print_list_line(&slot_line(slot));
             }
         }
     }

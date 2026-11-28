@@ -7,14 +7,14 @@ use std::path::PathBuf;
 
 use anyhow::Context;
 use clap::{Args, Subcommand, ValueEnum};
-use xsql_xxx_cli::output::{ResultFormat, RowsFormat};
+use xsql_xxx_cli::output::{ResultFormat, Rows, RowsFormat, print_rows, shown_cells};
 use xsql_xxx_cli::room::RoomOptions;
 use xsql_xxx_cli::{exec, export, query, snapshot};
 
 use crate::identity::PersonArgs;
 use crate::network::{NetworkArgs, find_network, networks_file};
 use crate::outcome::{CommandError, CommandResult, Outcome};
-use crate::output::{Format, OutputArgs};
+use crate::output::{Format, OutputArgs, framed_table};
 use crate::secrets::VaultSecretArgs;
 use crate::session::CommandSessions;
 
@@ -184,21 +184,35 @@ pub struct QueryArguments {
 }
 
 async fn run_query(arguments: &QueryArguments) -> CommandResult {
-    let output = match arguments.format {
-        QueryFormat::Text => RowsFormat::Text,
-        QueryFormat::Json => RowsFormat::Json,
-        QueryFormat::Csv => RowsFormat::Csv,
-    };
     let request = query::Arguments {
         room: arguments.room.options()?,
         sql: arguments.sql.clone(),
         epoch: arguments.epoch,
-        output,
     };
 
-    query::run(request, &arguments.room.sessions()).await?;
+    let rows = query::run(request, &arguments.room.sessions()).await?;
+
+    match arguments.format {
+        QueryFormat::Text => print_framed_rows(&rows),
+        QueryFormat::Json => print_rows(&rows, RowsFormat::Json)?,
+        QueryFormat::Csv => print_rows(&rows, RowsFormat::Csv)?,
+    }
 
     Ok(Outcome::Done)
+}
+
+/// The rows in a frame that fits the terminal, one line per row while they fit.
+fn print_framed_rows(rows: &Rows) {
+    let mut table = framed_table();
+    table
+        .load_preset(comfy_table::presets::UTF8_FULL_CONDENSED)
+        .set_header(rows.columns.clone());
+
+    for cells in shown_cells(rows) {
+        table.add_row(cells);
+    }
+
+    println!("{table}");
 }
 
 // xxx sql exec

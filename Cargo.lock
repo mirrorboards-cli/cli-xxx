@@ -751,6 +751,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "tempfile",
+ "terminal_size",
  "tokio",
  "toml 0.8.23",
  "xbilling-xxx-cli",
@@ -6054,7 +6055,6 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "cli-runtime",
- "comfy-table",
  "csv",
  "hex",
  "rusqlite",

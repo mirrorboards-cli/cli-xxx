@@ -136,6 +136,10 @@ lines under its version, and the section becomes the notes of the GitHub release
 
 ### Changed
 
+- Every list fits the terminal the same way: its lines are cut with "…" at the terminal's width,
+  and `vault list` shows where a vault syncs shortly (`file <NAME>.xkeys`, `server <HOST>`); a
+  framed table (`vault list -o table`, `sql query`) wraps inside its cells. In a pipe and with
+  `-o json` every value stays whole.
 - A locked vault and an outdated session now name `xxx vault unlock` and `xxx vault lock`.
 - `--preview` reads the same in every command: "Show what would change, and change nothing"; what
   a preview of `mirrorboard deploy` shows moved to its longer help.

@@ -17,7 +17,7 @@ use crate::identity::PersonArgs;
 use crate::listing::{ListArgs, Part};
 use crate::network::{NetworkArgs, find_network, networks_file};
 use crate::outcome::{CommandError, CommandResult, Outcome};
-use crate::output::{Format, OutputArgs};
+use crate::output::{Format, OutputArgs, print_list_line};
 use crate::secrets::VaultSecretArgs;
 use crate::session::CommandSessions;
 
@@ -346,7 +346,7 @@ async fn list_records(arguments: &RecordListArguments) -> CommandResult {
 
     let person = settings.person().await?;
     with_xbilling(&settings, &person, &sessions, async |client| {
-        records::run(request, client, &settings.output, false).await
+        records::run(request, client, &settings.output, false, print_list_line).await
     })
     .await?;
 
@@ -383,7 +383,7 @@ async fn list_settlements(arguments: &SettlementListArguments) -> CommandResult 
 
     let person = settings.person().await?;
     with_xbilling(&settings, &person, &sessions, async |client| {
-        settlements::run(request, client, &settings.output).await
+        settlements::run(request, client, &settings.output, print_list_line).await
     })
     .await?;
 
