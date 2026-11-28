@@ -5806,6 +5806,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "xgit-room-files"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "hex",
+ "mirrornet-sdk",
+ "sha2 0.10.9",
+ "tempfile",
+ "tokio",
+ "xgit-core",
+ "zeroize",
+]
+
+[[package]]
 name = "xgit-xxx-cli"
 version = "0.1.0"
 dependencies = [
@@ -5817,6 +5831,7 @@ dependencies = [
  "tokio",
  "xgit-cli",
  "xgit-core",
+ "xgit-room-files",
  "xkeys-session",
  "xkeys-xxx-cli",
 ]
