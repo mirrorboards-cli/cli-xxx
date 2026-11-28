@@ -7,6 +7,7 @@
 //! The result prints as `-o fields` (one field per line, nested fields as `parent.child`, a
 //! named exception of NX-9) or `-o json`, exactly as the node answers.
 
+mod account_writes;
 mod accounts;
 mod asset_writes;
 mod assets;
@@ -93,6 +94,9 @@ pub enum Command {
 
     #[command(flatten)]
     AssetWrites(asset_writes::Command),
+
+    #[command(flatten)]
+    AccountWrites(account_writes::Command),
 }
 
 impl Command {
@@ -115,6 +119,7 @@ impl Command {
             Self::HtlcWrites(command) => command.format(),
             Self::MarketWrites(command) => command.format(),
             Self::AssetWrites(command) => command.format(),
+            Self::AccountWrites(command) => command.format(),
         };
 
         match format {
@@ -148,6 +153,7 @@ pub fn run(command: &Command) -> CommandResult {
         Command::HtlcWrites(command) => runtime.block_on(htlc_writes::run(command)),
         Command::MarketWrites(command) => runtime.block_on(market_writes::run(command)),
         Command::AssetWrites(command) => runtime.block_on(asset_writes::run(command)),
+        Command::AccountWrites(command) => runtime.block_on(account_writes::run(command)),
     }
 }
 

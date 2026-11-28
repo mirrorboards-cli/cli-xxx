@@ -2753,6 +2753,7 @@ dependencies = [
  "tokio",
  "xkeys-chain",
  "xkeys-session",
+ "xkeys-xxx-cli",
  "zeroize",
 ]
 
