@@ -3,6 +3,7 @@
 //! hidden `--serve-in-background`; with `--foreground` it stays in this terminal.
 
 use std::ffi::OsString;
+use std::path::PathBuf;
 
 use anyhow::Context;
 use clap::{Args, ValueEnum};
@@ -10,7 +11,9 @@ use serde::Serialize;
 use xkeys_xxx_cli::Vaults;
 use xkeys_xxx_cli::lifetime::Lifetime;
 use xkeys_xxx_cli::opening::{OpenRequest, Way, open};
-use xkeys_xxx_cli::session::{Serving, SessionEnded, locked_because, serve, start_in_background};
+use xkeys_xxx_cli::session::{
+    Serving, SessionEnded, SessionPlace, locked_because, serve, start_in_background,
+};
 
 use super::{chosen_vaults, opening_error, seconds_now, time_until, vaults};
 use crate::outcome::{CommandError, CommandResult, ErrorCode, Outcome};
@@ -79,6 +82,16 @@ pub struct UnlockArguments {
     /// Run as the session a background unlock starts: open the vault, say so, leave the terminal
     #[arg(long, hide = true)]
     serve_in_background: bool,
+
+    /// With --serve-in-background: listen in this directory, for the one command that opened the
+    /// vault for itself, and not where every program finds the session
+    #[arg(
+        long,
+        hide = true,
+        value_name = "DIR",
+        requires = "serve_in_background"
+    )]
+    serve_for_command: Option<PathBuf>,
 }
 
 /// One vault the command unlocked, or found unlocked.
@@ -281,8 +294,13 @@ async fn serve_here(vaults: &Vaults, arguments: &UnlockArguments) -> CommandResu
             "{name}: unlocked in this terminal for {lifetime}; Ctrl-C or closing the terminal locks it"
         )),
     };
+    let place = match &arguments.serve_for_command {
+        Some(directory) => SessionPlace::ForOneCommand(directory.clone()),
+        None => SessionPlace::Shared,
+    };
     let serving = Serving {
         lifetime,
+        place,
         leave_terminal_when_open: arguments.serve_in_background,
         opened_line,
     };

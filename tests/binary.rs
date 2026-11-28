@@ -1504,3 +1504,17 @@ fn ci_create_refuses_what_cannot_work_before_making_anything() {
     let (_, message) = json_error(&no_program);
     assert!(message.contains("no Pulumi.yaml"), "{message}");
 }
+
+#[test]
+fn a_deployment_signs_as_its_identity_only_unless_told_to_sign_as_every_unlocked_one() {
+    let home = Home::new();
+
+    let help = home.run(&["mirrorboard", "deploy", "--help"]);
+
+    let text = stdout(&help);
+    assert!(
+        text.contains("--auto-sign-with-unlocked-identities"),
+        "{text}"
+    );
+    assert!(text.contains("Without it only --identity signs"), "{text}");
+}

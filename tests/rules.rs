@@ -43,6 +43,8 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     ("xxx vault unlock", "foreground"),
     // Hidden: the session a background unlock starts is this program run again.
     ("xxx vault unlock", "serve-in-background"),
+    // Hidden: the session of one command listens in that command's directory only.
+    ("xxx vault unlock", "serve-for-command"),
     ("xxx vault lock", "all"),
     ("xxx vault import", "sync"),
     ("xxx vault import", "with"),
@@ -61,6 +63,10 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     ("xxx mirrorboard deploy", "xsystem"),
     ("xxx mirrorboard deploy", "github"),
     ("xxx mirrorboard deploy", "only-when-signed"),
+    (
+        "xxx mirrorboard deploy",
+        "auto-sign-with-unlocked-identities",
+    ),
     ("xxx stack configure", "change"),
     ("xxx stack configure", "values"),
     ("xxx stack destroy", "unprotect"),

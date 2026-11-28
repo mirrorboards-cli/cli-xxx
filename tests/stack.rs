@@ -167,6 +167,16 @@ fn a_platform_gets_its_passphrase_for_one_identity_and_its_slots_change_hands() 
         session_of(&home, "infra").is_null(),
         "init locks the vault it opened"
     );
+    // The vault was open for init only: in a directory of its own, gone with the session, and
+    // never among the sessions every program finds.
+    let xkeys = std::fs::read_dir(home.path().join(".xkeys")).unwrap();
+    let left: Vec<String> = xkeys
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|name| name.starts_with("command-"))
+        .collect();
+    assert!(left.is_empty(), "{left:?}");
+    assert!(!home.path().join(".xkeys/sessions/infra.sock").exists());
+    assert!(home.path().join(".xkeys/sessions/infra.log").exists());
 
     // Without --identity, the one slot whose vault is on this computer opens the passphrase.
     let apps = format!("{root_text}/apps");

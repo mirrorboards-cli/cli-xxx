@@ -8,7 +8,7 @@ use std::time::Duration;
 use anyhow::Context;
 use clap::{Args, ValueEnum};
 use mirrorboard_xxx_cli::chain::{Network, Node};
-use mirrorboard_xxx_cli::deploy::{DeployRequest, Ended, parse_wait};
+use mirrorboard_xxx_cli::deploy::{DeployRequest, DeploySigning, Ended, parse_wait};
 use mirrorboard_xxx_cli::output::OutputFormat;
 
 use crate::identity::{ActingIdentityArgs, acting_line, find_acting_identity};
@@ -75,6 +75,13 @@ pub struct DeployArguments {
     #[arg(long, conflicts_with = "preview")]
     only_when_signed: bool,
 
+    /// Also sign as every identity whose vault is unlocked on this computer, and say which signed
+    ///
+    /// Without it only --identity signs: whatever an owner signs is proposed, and the owner signs
+    /// it with xxx deployment sign, even while the owner's vault is unlocked here.
+    #[arg(long)]
+    auto_sign_with_unlocked_identities: bool,
+
     #[command(flatten)]
     network: NetworkArgs,
 
@@ -138,6 +145,10 @@ pub(super) async fn deploy(arguments: &DeployArguments) -> CommandResult {
         xsystem,
         github: arguments.github,
         only_when_signed: arguments.only_when_signed,
+        signing: match arguments.auto_sign_with_unlocked_identities {
+            true => DeploySigning::UnlockedIdentities,
+            false => DeploySigning::InfraOnly,
+        },
         network: Network {
             name: network_name.clone(),
             node: Node {

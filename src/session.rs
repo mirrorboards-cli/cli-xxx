@@ -1,8 +1,15 @@
 //! The vault session a command signs with. A session is the process of the program that opened
 //! the vault, today `xx`. xxx uses the running session whichever program opened it, and never
 //! stops or restarts it (`xkeys_session::Client::connect_shared`, the rule of xkeys).
+//!
+//! A locked vault opens for the one command that needs it, and for no one else (the owner,
+//! 2026-11-28): its session listens in a directory of this command only
+//! (`xkeys_session::socket::command_directory`), which `vault unlock`, `vault list` and every other
+//! program do not look in, and it locks when the command ends.
 
 use std::ffi::OsString;
+use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+use std::path::Path;
 
 use xkeys_session::{Client, SessionLacksRequest, SessionNotRunning, SessionSocket};
 use xkeys_xxx_cli::session::start_in_background;
@@ -85,12 +92,14 @@ pub async fn command_session(
     }
 
     eprintln!("{vault}: locked; opening it for this command only");
+    let directory = this_command_directory()?;
     let program = std::env::current_exe()
         .map_err(|error| anyhow::anyhow!("cannot find this program to open the vault: {error}"))?;
-    let arguments = unlock_arguments(vault, secrets);
+    let arguments = unlock_arguments(vault, secrets, directory);
     start_in_background(vault, &program, &arguments)?;
 
-    let client = Client::connect_shared(&socket)
+    let own_socket = SessionSocket::in_directory(directory, vault)?;
+    let client = Client::connect_shared(&own_socket)
         .await
         .map_err(session_error)?;
     let opened = OpenedForCommand {
@@ -115,6 +124,15 @@ pub async fn end_command_session(opened: OpenedForCommand) {
     }
 
     lock_again(&opened.vault).await;
+    remove_empty_command_directory();
+}
+
+/// Removes this command's directory of sessions when its last session locked; one that still
+/// holds a session stays.
+fn remove_empty_command_directory() {
+    if let Some(directory) = xkeys_session::socket::command_directory() {
+        let _ = std::fs::remove_dir(directory);
+    }
 }
 
 /// Locks the session of `vault` that a command started, saying how that went.
@@ -134,9 +152,43 @@ pub async fn lock_again(vault: &str) {
     }
 }
 
-/// `vault unlock <VAULT> --for <LIFETIME> [secret flag] --serve-in-background`: the session of
-/// one command, which reads the secret itself, as `xxx vault unlock` starts it.
-fn unlock_arguments(vault: &str, secrets: &VaultSecretArgs) -> Vec<OsString> {
+/// The directory of the sessions this command opens for itself: made once, `0700`, beside the
+/// shared sessions (`~/.xkeys/command-…` next to `~/.xkeys/sessions`), so that the socket's path
+/// stays short and no other program looks in it. Each session takes its socket away when it locks,
+/// and [`end_command_session`] the directory once it is empty.
+fn this_command_directory() -> Result<&'static Path, CommandError> {
+    if let Some(directory) = xkeys_session::socket::command_directory() {
+        return Ok(xkeys_session::socket::use_command_directory(directory));
+    }
+
+    let shared = xkeys_session::socket::default_directory()?;
+    let beside_the_shared = shared
+        .parent()
+        .ok_or_else(|| anyhow::anyhow!("{} has no parent directory", shared.display()))?;
+    std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(beside_the_shared)
+        .map_err(|error| {
+            anyhow::anyhow!("cannot create {}: {error}", beside_the_shared.display())
+        })?;
+
+    let made = tempfile::Builder::new()
+        .prefix("command-")
+        .permissions(std::fs::Permissions::from_mode(0o700))
+        .tempdir_in(beside_the_shared)
+        .map_err(|error| {
+            anyhow::anyhow!("cannot make the directory of this command's sessions: {error}")
+        })?;
+    // Kept past this function: the sessions of this command listen in it.
+    let directory = made.keep();
+
+    Ok(xkeys_session::socket::use_command_directory(directory))
+}
+
+/// `vault unlock <VAULT> --for <LIFETIME> [secret flag] --serve-in-background --serve-for-command
+/// <DIR>`: the session of one command, which reads the secret itself and listens in `directory`.
+fn unlock_arguments(vault: &str, secrets: &VaultSecretArgs, directory: &Path) -> Vec<OsString> {
     let mut words: Vec<OsString> = vec![
         "vault".into(),
         "unlock".into(),
@@ -155,6 +207,8 @@ fn unlock_arguments(vault: &str, secrets: &VaultSecretArgs) -> Vec<OsString> {
         }
     }
     words.push("--serve-in-background".into());
+    words.push("--serve-for-command".into());
+    words.push(directory.into());
 
     words
 }
@@ -176,5 +230,6 @@ impl VaultSessions for CommandSessions<'_> {
 
     async fn lock(&self, vault: &str) {
         lock_again(vault).await;
+        remove_empty_command_directory();
     }
 }
