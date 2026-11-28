@@ -12,98 +12,98 @@ pub enum Command {
     /// Create an asset; its options are JSON (core_exchange_rate required)
     #[command(
         name = "create_asset",
-        after_long_help = "Examples:\n  xxx wallet create_asset <ISSUER> <SYMBOL> <PRECISION> <COMMON> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet create_asset ai-payer XXTEST 5 @common.json --identity ai-payer --preview"
     )]
     CreateAsset(CreateAssetArguments),
 
     /// Change an asset's options; the fields left out keep their value
     #[command(
         name = "update_asset",
-        after_long_help = "Examples:\n  xxx wallet update_asset <ASSET> <NEW_OPTIONS> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet update_asset XXTEST @options.json --identity ai-payer --preview"
     )]
     UpdateAsset(UpdateAssetArguments),
 
     /// Hand an asset over to another issuer (signed by the issuer's owner key)
     #[command(
         name = "update_asset_issuer",
-        after_long_help = "Examples:\n  xxx wallet update_asset_issuer <ASSET> <NEW_ISSUER> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet update_asset_issuer XXTEST ai-payee --identity ai-payer --preview"
     )]
     UpdateAssetIssuer(UpdateAssetIssuerArguments),
 
     /// Change the options of a market-issued asset; the fields left out keep their value
     #[command(
         name = "update_bitasset",
-        after_long_help = "Examples:\n  xxx wallet update_bitasset <ASSET> <NEW_OPTIONS> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet update_bitasset XXTEST @options.json --identity ai-payer --preview"
     )]
     UpdateBitasset(UpdateBitassetArguments),
 
     /// Replace the accounts that may publish feeds of a market-issued asset
     #[command(
         name = "update_asset_feed_producers",
-        after_long_help = "Examples:\n  xxx wallet update_asset_feed_producers <ASSET> <PRODUCERS> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet update_asset_feed_producers XXTEST [\"ai-payer\"] --identity ai-payer --preview"
     )]
     UpdateAssetFeedProducers(UpdateAssetFeedProducersArguments),
 
     /// Publish a price feed of a market-issued asset
     #[command(
         name = "publish_asset_feed",
-        after_long_help = "Examples:\n  xxx wallet publish_asset_feed <PUBLISHING_ACCOUNT> <ASSET> <FEED> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet publish_asset_feed ai-payer XXTEST @feed.json --identity ai-payer --preview"
     )]
     PublishAssetFeed(PublishAssetFeedArguments),
 
     /// Create new supply of an asset in an account, with an optional sealed memo
     #[command(
         name = "issue_asset",
-        after_long_help = "Examples:\n  xxx wallet issue_asset <TO_ACCOUNT> <AMOUNT> <ASSET> <MEMO> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet issue_asset ai-payee 0.01 XXTEST \"\" --identity ai-payer --preview"
     )]
     IssueAsset(IssueAssetArguments),
 
     /// Take an amount of an asset out of supply
     #[command(
         name = "reserve_asset",
-        after_long_help = "Examples:\n  xxx wallet reserve_asset <FROM> <AMOUNT> <ASSET> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet reserve_asset ai-payer 0.01 XXTEST --identity ai-payer --preview"
     )]
     ReserveAsset(ReserveAssetArguments),
 
     /// Add MBT to the pool that pays an asset's fees
     #[command(
         name = "fund_asset_fee_pool",
-        after_long_help = "Examples:\n  xxx wallet fund_asset_fee_pool <FROM> <ASSET> <AMOUNT> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet fund_asset_fee_pool ai-payer XXTEST 0.01 --identity ai-payer --preview"
     )]
     FundAssetFeePool(FundAssetFeePoolArguments),
 
     /// Take MBT out of an asset's fee pool back to its issuer
     #[command(
         name = "claim_asset_fee_pool",
-        after_long_help = "Examples:\n  xxx wallet claim_asset_fee_pool <ASSET> <AMOUNT> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet claim_asset_fee_pool XXTEST 0.01 --identity ai-payer --preview"
     )]
     ClaimAssetFeePool(ClaimAssetFeePoolArguments),
 
     /// Settle every position of a market-issued asset at a price
     #[command(
         name = "global_settle_asset",
-        after_long_help = "Examples:\n  xxx wallet global_settle_asset <ASSET> <SETTLE_PRICE> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet global_settle_asset XXTEST @price.json --identity ai-payer --preview"
     )]
     GlobalSettleAsset(GlobalSettleAssetArguments),
 
     /// Ask to settle an amount of a market-issued asset for its collateral
     #[command(
         name = "settle_asset",
-        after_long_help = "Examples:\n  xxx wallet settle_asset <ACCOUNT> <AMOUNT> <ASSET> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet settle_asset ai-payer 0.01 XXTEST --identity ai-payer --preview"
     )]
     SettleAsset(SettleAssetArguments),
 
     /// Bid collateral to take over the debt of a globally settled asset
     #[command(
         name = "bid_collateral",
-        after_long_help = "Examples:\n  xxx wallet bid_collateral <BIDDER> <DEBT_AMOUNT> <DEBT_ASSET> <ADDITIONAL_COLLATERAL> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet bid_collateral ai-payer 1 XXTEST 10 --identity ai-payer --preview"
     )]
     BidCollateral(BidCollateralArguments),
 
     /// White- or blacklist an account for the assets of the authorizing account
     #[command(
         name = "whitelist_account",
-        after_long_help = "Examples:\n  xxx wallet whitelist_account <AUTHORIZING_ACCOUNT> <ACCOUNT_TO_LIST> <NEW_LISTING_STATUS> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet whitelist_account ai-payer ai-payee white_listed --identity ai-payer --preview"
     )]
     WhitelistAccount(WhitelistAccountArguments),
 }

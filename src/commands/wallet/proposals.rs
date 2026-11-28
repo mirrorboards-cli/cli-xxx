@@ -12,21 +12,21 @@ pub enum Command {
     /// Propose that the committee change chain parameters
     #[command(
         name = "propose_parameter_change",
-        after_long_help = "Examples:\n  xxx wallet propose_parameter_change <PROPOSING_ACCOUNT> <EXPIRATION_TIME> <CHANGED_VALUES> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet propose_parameter_change ai-payer 2026-12-05T00:00:00 @changes.json --identity ai-payer --preview"
     )]
     ProposeParameterChange(ProposeParameterChangeArguments),
 
     /// Propose that the committee change the fees of operations
     #[command(
         name = "propose_fee_change",
-        after_long_help = "Examples:\n  xxx wallet propose_fee_change <PROPOSING_ACCOUNT> <EXPIRATION_TIME> <CHANGED_VALUES> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet propose_fee_change ai-payer 2026-12-05T00:00:00 @changes.json --identity ai-payer --preview"
     )]
     ProposeFeeChange(ProposeFeeChangeArguments),
 
     /// Add or take back approvals of a proposal
     #[command(
         name = "approve_proposal",
-        after_long_help = "Examples:\n  xxx wallet approve_proposal <FEE_PAYING_ACCOUNT> <PROPOSAL_ID> <DELTA> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet approve_proposal ai-payer 1.10.0 @delta.json --identity ai-payer --preview"
     )]
     ApproveProposal(ApproveProposalArguments),
 }

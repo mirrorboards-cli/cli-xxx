@@ -12,42 +12,42 @@ pub enum Command {
     /// Make an account a witness; its block signing key is given with --block-signing-key
     #[command(
         name = "create_witness",
-        after_long_help = "Examples:\n  xxx wallet create_witness <OWNER_ACCOUNT> <URL> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet create_witness ai-payer https://example.invalid --identity ai-payer --preview"
     )]
     CreateWitness(CreateWitnessArguments),
 
     /// Change a witness's web page and/or block signing key ("" keeps the current one)
     #[command(
         name = "update_witness",
-        after_long_help = "Examples:\n  xxx wallet update_witness <WITNESS> <URL> <BLOCK_SIGNING_KEY> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet update_witness ai-payer https://example.invalid ai-payer --identity ai-payer --preview"
     )]
     UpdateWitness(UpdateWitnessArguments),
 
     /// Make an account a committee member
     #[command(
         name = "create_committee_member",
-        after_long_help = "Examples:\n  xxx wallet create_committee_member <OWNER_ACCOUNT> <URL> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet create_committee_member ai-payer https://example.invalid --identity ai-payer --preview"
     )]
     CreateCommitteeMember(CreateCommitteeMemberArguments),
 
     /// Withdraw an amount from a witness's pay (or from any vesting balance by its id)
     #[command(
         name = "withdraw_vesting",
-        after_long_help = "Examples:\n  xxx wallet withdraw_vesting <WITNESS> <AMOUNT> <ASSET> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet withdraw_vesting ai-payer 0.01 XXTEST --identity ai-payer --preview"
     )]
     WithdrawVesting(WithdrawVestingArguments),
 
     /// Create a worker: a paid project the account votes holders can fund
     #[command(
         name = "create_worker",
-        after_long_help = "Examples:\n  xxx wallet create_worker <OWNER_ACCOUNT> <WORK_BEGIN_DATE> <WORK_END_DATE> <DAILY_PAY> <NAME> <URL> <WORKER_SETTINGS> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet create_worker ai-payer 2026-12-01T00:00:00 2026-12-31T00:00:00 1 xxx-trial https://example.invalid @worker.json --identity ai-payer --preview"
     )]
     CreateWorker(CreateWorkerArguments),
 
     /// Vote for, against or abstain from workers
     #[command(
         name = "update_worker_votes",
-        after_long_help = "Examples:\n  xxx wallet update_worker_votes <ACCOUNT> <DELTA> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet update_worker_votes ai-payer @delta.json --identity ai-payer --preview"
     )]
     UpdateWorkerVotes(UpdateWorkerVotesArguments),
 }

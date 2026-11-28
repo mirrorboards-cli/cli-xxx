@@ -14,21 +14,21 @@ pub enum Command {
     /// Let an account or a key pay data room family and tab fees from budgets in several assets
     #[command(
         name = "create_fee_grant",
-        after_long_help = "Examples:\n  xxx wallet create_fee_grant <PAYER> <GRANTOR> <GRANTEE> <LABEL> <BUDGETS> <EXPIRATION> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet create_fee_grant ai-payer ai-payer ai-payee xxx-trial MBT:0.01 2026-12-01T00:00:00 --identity ai-payer --preview"
     )]
     CreateFeeGrant(CreateFeeGrantArguments),
 
     /// Change a fee grant; what is left out stays as it is
     #[command(
         name = "update_fee_grant",
-        after_long_help = "Examples:\n  xxx wallet update_fee_grant <PAYER> <CALLER> <GRANT> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet update_fee_grant ai-payer ai-payer 1.29.2 --identity ai-payer --preview"
     )]
     UpdateFeeGrant(UpdateFeeGrantArguments),
 
     /// Revoke a fee grant and the grants made from it (its grantor, or its parent's grantor)
     #[command(
         name = "revoke_fee_grant",
-        after_long_help = "Examples:\n  xxx wallet revoke_fee_grant <PAYER> <CALLER> <GRANT> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet revoke_fee_grant ai-payer ai-payer 1.29.2 --identity ai-payer --preview"
     )]
     RevokeFeeGrant(RevokeFeeGrantArguments),
 }

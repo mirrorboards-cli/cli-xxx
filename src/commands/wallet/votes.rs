@@ -12,28 +12,28 @@ pub enum Command {
     /// Add or take back an account's vote for a witness
     #[command(
         name = "vote_for_witness",
-        after_long_help = "Examples:\n  xxx wallet vote_for_witness <VOTING_ACCOUNT> <WITNESS> <APPROVE> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet vote_for_witness ai-payer ai-payer true --identity ai-payer --preview"
     )]
     VoteForWitness(VoteForWitnessArguments),
 
     /// Add or take back an account's vote for a committee member
     #[command(
         name = "vote_for_committee_member",
-        after_long_help = "Examples:\n  xxx wallet vote_for_committee_member <VOTING_ACCOUNT> <COMMITTEE_MEMBER> <APPROVE> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet vote_for_committee_member ai-payer ai-payer true --identity ai-payer --preview"
     )]
     VoteForCommitteeMember(VoteForCommitteeMemberArguments),
 
     /// Let another account vote for an account, or with no --voting-account vote for itself
     #[command(
         name = "set_voting_proxy",
-        after_long_help = "Examples:\n  xxx wallet set_voting_proxy <ACCOUNT> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet set_voting_proxy ai-payer --identity ai-payer --preview"
     )]
     SetVotingProxy(SetVotingProxyArguments),
 
     /// Set how many witnesses and committee members an account wants the chain to have
     #[command(
         name = "set_desired_witness_and_committee_member_count",
-        after_long_help = "Examples:\n  xxx wallet set_desired_witness_and_committee_member_count <ACCOUNT> <WITNESSES> <COMMITTEE_MEMBERS> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet set_desired_witness_and_committee_member_count ai-payer 3 1 --identity ai-payer --preview"
     )]
     SetDesiredWitnessAndCommitteeMemberCount(SetDesiredCountsArguments),
 }

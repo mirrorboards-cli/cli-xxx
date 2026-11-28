@@ -14,70 +14,70 @@ pub enum Command {
     /// Create a data room (encrypted unless --public); its room key is sealed in the vault
     #[command(
         name = "create_data_room",
-        after_long_help = "Examples:\n  xxx wallet create_data_room <PAYER> <CALLER> <OWNER> <NAME> <DESCRIPTION> <CALLER_PERMISSIONS> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet create_data_room ai-payer ai-payer ai-payer xxx-trial \"\" 0 --identity ai-payer --preview"
     )]
     CreateDataRoom(CreateDataRoomArguments),
 
     /// Rename, describe or hand over a data room (a hand-over cannot be combined with the others)
     #[command(
         name = "update_data_room",
-        after_long_help = "Examples:\n  xxx wallet update_data_room <PAYER> <CALLER> <ROOM> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet update_data_room ai-payer ai-payer 1.24.12532 --identity ai-payer --preview"
     )]
     UpdateDataRoom(UpdateDataRoomArguments),
 
     /// Delete a data room with its cards, grants, key epochs and members (owner only)
     #[command(
         name = "delete_data_room",
-        after_long_help = "Examples:\n  xxx wallet delete_data_room <PAYER> <CALLER> <ROOM> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet delete_data_room ai-payer ai-payer 1.24.12532 --identity ai-payer --preview"
     )]
     DeleteDataRoom(DeleteDataRoomArguments),
 
     /// Add a member (an account or an MBT key); the vault seals the room key for it
     #[command(
         name = "add_data_room_member",
-        after_long_help = "Examples:\n  xxx wallet add_data_room_member <PAYER> <CALLER> <ROOM> <MEMBER> <PERMISSIONS> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet add_data_room_member ai-payer ai-payer 1.24.12532 ai-payee viewer --identity ai-payer --preview"
     )]
     AddDataRoomMember(AddDataRoomMemberArguments),
 
     /// Set the permission flags of a member
     #[command(
         name = "update_data_room_member",
-        after_long_help = "Examples:\n  xxx wallet update_data_room_member <PAYER> <CALLER> <ROOM> <MEMBER> <PERMISSIONS> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet update_data_room_member ai-payer ai-payer 1.24.12532 ai-payee viewer --identity ai-payer --preview"
     )]
     UpdateDataRoomMember(UpdateDataRoomMemberArguments),
 
     /// Remove a member; in an encrypted room the key is rotated in the same transaction
     #[command(
         name = "remove_data_room_member",
-        after_long_help = "Examples:\n  xxx wallet remove_data_room_member <PAYER> <CALLER> <ROOM> <MEMBER> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet remove_data_room_member ai-payer ai-payer 1.24.12532 ai-payee --identity ai-payer --preview"
     )]
     RemoveDataRoomMember(RemoveDataRoomMemberArguments),
 
     /// Rotate the room key: a new envelope for every member, sealed in the vault
     #[command(
         name = "rotate_data_room_key",
-        after_long_help = "Examples:\n  xxx wallet rotate_data_room_key <PAYER> <CALLER> <ROOM> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet rotate_data_room_key ai-payer ai-payer 1.24.12532 --identity ai-payer --preview"
     )]
     RotateDataRoomKey(RotateDataRoomKeyArguments),
 
     /// Share a card with an account or an MBT key; the vault seals the card's content key for it
     #[command(
         name = "grant_content_card",
-        after_long_help = "Examples:\n  xxx wallet grant_content_card <PAYER> <CALLER> <CARD> <GRANTEE> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet grant_content_card ai-payer ai-payer 1.27.0 ai-payee --identity ai-payer --preview"
     )]
     GrantContentCard(GrantContentCardArguments),
 
     /// Revoke a content card grant
     #[command(
         name = "revoke_content_card_grant",
-        after_long_help = "Examples:\n  xxx wallet revoke_content_card_grant <PAYER> <CALLER> <GRANT> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet revoke_content_card_grant ai-payer ai-payer 1.29.2 --identity ai-payer --preview"
     )]
     RevokeContentCardGrant(RevokeContentCardGrantArguments),
 
     /// Remove a content card and its grants
     #[command(
         name = "remove_content_card",
-        after_long_help = "Examples:\n  xxx wallet remove_content_card <PAYER> <CALLER> <CARD> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet remove_content_card ai-payer ai-payer 1.27.0 --identity ai-payer --preview"
     )]
     RemoveContentCard(RemoveContentCardArguments),
 }

@@ -12,28 +12,28 @@ pub enum Command {
     /// Place an order to sell an asset for another
     #[command(
         name = "sell_asset",
-        after_long_help = "Examples:\n  xxx wallet sell_asset <SELLER> <AMOUNT_TO_SELL> <SELL_ASSET> <MIN_TO_RECEIVE> <RECEIVE_ASSET> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet sell_asset ai-payer 0.01 MBT 1 XXTEST --identity ai-payer --preview"
     )]
     SellAsset(SellAssetArguments),
 
     /// Borrow a market-issued asset against collateral, or pay debt back (negative amounts)
     #[command(
         name = "borrow_asset",
-        after_long_help = "Examples:\n  xxx wallet borrow_asset <BORROWER> <AMOUNT_TO_BORROW> <ASSET> <AMOUNT_OF_COLLATERAL> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet borrow_asset ai-payer 1 XXTEST 10 --identity ai-payer --preview"
     )]
     BorrowAsset(BorrowAssetArguments),
 
     /// As borrow_asset, with additional options as JSON
     #[command(
         name = "borrow_asset_ext",
-        after_long_help = "Examples:\n  xxx wallet borrow_asset_ext <BORROWER> <AMOUNT_TO_BORROW> <ASSET> <AMOUNT_OF_COLLATERAL> <EXTENSIONS> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet borrow_asset_ext ai-payer 1 XXTEST 10 {} --identity ai-payer --preview"
     )]
     BorrowAssetExt(BorrowAssetExtArguments),
 
     /// Cancel an order
     #[command(
         name = "cancel_order",
-        after_long_help = "Examples:\n  xxx wallet cancel_order <ORDER_ID> --identity <IDENTITY> --preview"
+        after_long_help = "Examples:\n  xxx wallet cancel_order 1.7.0 --identity ai-payer --preview"
     )]
     CancelOrder(CancelOrderArguments),
 }
