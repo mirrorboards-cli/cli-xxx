@@ -2746,6 +2746,7 @@ dependencies = [
  "hex",
  "mirrornet-sdk",
  "mirrornet-xxx-cli",
+ "open-graphene-core",
  "open-graphene-fc",
  "open-graphene-transport",
  "serde",
