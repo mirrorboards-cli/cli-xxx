@@ -93,10 +93,57 @@ pub fn print_columns(rows: &[Vec<String>]) {
     }
 }
 
+/// The least of the last column a terminal shows when [`print_columns_cutting`] cuts another
+/// column for it (the owner, 2026-11-28).
+const LAST_COLUMN_AT_LEAST: usize = 12;
+
+/// The least a column cut for the last one keeps, "…" included.
+const CUT_COLUMN_AT_LEAST: usize = 6;
+
+/// Like [`print_columns`], but on a narrow terminal the columns of `cut_in_order` are cut with "…",
+/// one after another, before the last column gets fewer than [`LAST_COLUMN_AT_LEAST`] characters.
+pub fn print_columns_cutting(rows: &[Vec<String>], cut_in_order: &[usize]) {
+    let width = terminal_width();
+
+    let mut widths = column_widths(rows);
+    if let Some(width) = width {
+        for &column in cut_in_order {
+            narrow_for_the_last(&mut widths, column, width);
+        }
+    }
+
+    for line in lines_of(rows, &widths) {
+        println!("{}", fit_line(&line, width));
+    }
+}
+
+/// Narrows the column `cut` so that the last column gets [`LAST_COLUMN_AT_LEAST`] characters of a
+/// terminal `width` wide, down to [`CUT_COLUMN_AT_LEAST`].
+fn narrow_for_the_last(widths: &mut [usize], cut: usize, width: usize) {
+    let Some((_, before_the_last)) = widths.split_last() else {
+        return;
+    };
+    let gaps = 2 * before_the_last.len();
+    let wanted = before_the_last.iter().sum::<usize>() + gaps + LAST_COLUMN_AT_LEAST;
+
+    let too_wide_by = wanted.saturating_sub(width);
+    let Some(column) = widths.get_mut(cut) else {
+        return;
+    };
+    let narrowed = column.saturating_sub(too_wide_by).max(CUT_COLUMN_AT_LEAST);
+    *column = narrowed.min(*column);
+}
+
 /// The lines of `rows` as columns two spaces apart, each column as wide as its widest cell.
 fn column_lines(rows: &[Vec<String>]) -> Vec<String> {
+    lines_of(rows, &column_widths(rows))
+}
+
+/// How wide each column's widest cell is.
+fn column_widths(rows: &[Vec<String>]) -> Vec<usize> {
     let columns = rows.iter().map(Vec::len).max().unwrap_or(0);
-    let widths: Vec<usize> = (0..columns)
+
+    (0..columns)
         .map(|column| {
             rows.iter()
                 .filter_map(|row| row.get(column))
@@ -104,14 +151,20 @@ fn column_lines(rows: &[Vec<String>]) -> Vec<String> {
                 .max()
                 .unwrap_or(0)
         })
-        .collect();
+        .collect()
+}
 
+/// The lines of `rows`, each cell padded to its column's width, or cut to it with "…".
+fn lines_of(rows: &[Vec<String>], widths: &[usize]) -> Vec<String> {
     rows.iter()
         .map(|row| {
             let cells: Vec<String> = row
                 .iter()
-                .zip(&widths)
-                .map(|(cell, width)| format!("{cell:width$}"))
+                .zip(widths)
+                .map(|(cell, width)| {
+                    let fitted = fit_line(cell, Some(*width));
+                    format!("{fitted:width$}")
+                })
                 .collect();
 
             cells.join("  ").trim_end().to_owned()
@@ -153,6 +206,25 @@ mod tests {
         assert_eq!(cut.chars().count(), 30);
         assert_eq!(fit_line(line, Some(80)), line);
         assert_eq!(fit_line(line, None), line);
+    }
+
+    #[test]
+    fn a_narrow_terminal_cuts_the_chosen_column_before_the_last_one() {
+        let rows = vec![vec![
+            "accounts-ai".to_owned(),
+            "file accounts-ai.xkeys".to_owned(),
+            "ai-registrar, ai-payer".to_owned(),
+        ]];
+        let mut widths = column_widths(&rows);
+
+        narrow_for_the_last(&mut widths, 1, 40);
+        let line = &lines_of(&rows, &widths)[0];
+
+        assert_eq!(widths, [11, 13, 22]);
+        assert_eq!(
+            fit_line(line, Some(40)),
+            "accounts-ai  file account…  ai-registra…"
+        );
     }
 
     #[test]

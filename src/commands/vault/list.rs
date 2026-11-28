@@ -7,7 +7,7 @@ use xkeys_xxx_cli::listing::{VaultSummary, summaries};
 
 use super::{guards_text, seconds_now, time_until, vaults};
 use crate::outcome::{CommandResult, Outcome};
-use crate::output::{framed_table, print_columns, print_json, terminal_width};
+use crate::output::{framed_table, print_columns_cutting, print_json, terminal_width};
 
 pub const LIST_EXAMPLES: &str = "Examples:
   xxx vault list
@@ -144,8 +144,13 @@ fn print_lines(listed: &[VaultSummary], now: u64) {
         rows.push(row);
     }
 
-    print_columns(&rows);
+    // SYNC is cut first, then PORTABLE, STATUS and LOCAL, so that IDENTITIES keeps its start on
+    // a narrow terminal (the owner, 2026-11-28).
+    print_columns_cutting(&rows, &CUT_FOR_IDENTITIES);
 }
+
+/// The columns cut for IDENTITIES, in order: SYNC, PORTABLE, STATUS, LOCAL.
+const CUT_FOR_IDENTITIES: [usize; 4] = [4, 2, 1, 3];
 
 fn print_framed(listed: &[VaultSummary], now: u64) {
     let short = terminal_width().is_some();
