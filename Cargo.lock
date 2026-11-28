@@ -740,6 +740,7 @@ dependencies = [
  "graphene-chain-mirrornet-api",
  "hex",
  "jiff",
+ "korea-xxx-cli",
  "libc",
  "mirrorboard-xxx-cli",
  "mirrorboards-xstacks",
@@ -2413,6 +2414,17 @@ checksum = "2b8645470337db67b01a7f966decf7d0bafedbae74147d33e641c67a91df239f"
 dependencies = [
  "rand_core 0.6.4",
  "zeroize",
+]
+
+[[package]]
+name = "korea-xxx-cli"
+version = "0.1.0"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "uuid",
+ "xkeys-session",
 ]
 
 [[package]]

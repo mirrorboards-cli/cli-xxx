@@ -7,6 +7,18 @@ lines under its version, and the section becomes the notes of the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- `xxx board <XBOARD> <SERVER> <GROUP…> <OPERATION> [<NAME>=<VALUE>…] [--identity <IDENTITY>]
+  [-o json]`: one operation of an XBoard's Korea HTTP server, found and typed by the contract the
+  server serves at `/openapi.json`. The words follow the route tree without the transport
+  (`topics start` is `topics/command/start`); words that stop at a group, or `--help` after them,
+  list the operations there. Fields are checked by name and type before anything is sent;
+  `<NAME>=@<PATH>` reads a text file into a string field, and a `request_key` left out is a
+  random UUID v4 printed on standard error. Only `--identity` signs, as its account or its key;
+  without it the request is a guest's. A refusal of the server ends with exit code 1 and its own
+  code, e.g. `role_too_low`. Its flow is in korea-xxx-cli.
+
 ## [0.2.2] - 2026-11-28
 
 ### Fixed

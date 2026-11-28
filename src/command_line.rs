@@ -8,8 +8,8 @@ use std::process::ExitCode;
 use clap::{CommandFactory, Parser, Subcommand};
 
 use crate::commands::{
-    account, billing, card, company, completion, deployment, git, identity, meta, mirrorboard,
-    release, sql, stack, update, vault, version, wallet,
+    account, billing, board, card, company, completion, deployment, git, identity, meta,
+    mirrorboard, release, sql, stack, update, vault, version, wallet,
 };
 use crate::outcome::{CommandError, CommandResult, EXIT_FAILED};
 use crate::output::Format;
@@ -67,6 +67,26 @@ enum Command {
     #[command(subcommand, disable_help_subcommand = true)]
     Meta(meta::Command),
 
+    /// Send one operation to an XBoard's HTTP server, found and typed by the server's own contract
+    ///
+    /// The words after the server follow the route tree of the server's contract, which it serves
+    /// at /openapi.json: `topics start` is the operation topics/command/start of the router
+    /// XBOARD. Words that stop at a group list its operations; --help after an operation shows its
+    /// fields. A field is <NAME>=<VALUE>, typed by the operation's request; <NAME>=@<PATH> reads a
+    /// local text file into a string field, and null gives null to a field that takes it. A
+    /// request_key left out is a fresh random key, printed on standard error, so that the same
+    /// request can be repeated. Everything is checked before anything is sent.
+    ///
+    /// Only the identity of --identity signs: the request carries a proof for the server's origin,
+    /// as the identity's account (account:1.2.N) or, without an account on the network, as its
+    /// key (key:MBT…). Without --identity the request goes unsigned, as a guest's.
+    #[command(
+        after_long_help = board::EXAMPLES,
+        override_usage = board::USAGE,
+        disable_help_flag = true
+    )]
+    Board(board::Arguments),
+
     /// Pulumi platforms and the passphrase slots of stacks: init, deploy, configure, destroy
     #[command(subcommand, disable_help_subcommand = true)]
     Stack(stack::Command),
@@ -110,6 +130,7 @@ impl Command {
             Self::Git(command) => command.output_format(),
             Self::Sql(command) => command.output_format(),
             Self::Meta(command) => command.output_format(),
+            Self::Board(arguments) => arguments.output_format(),
             Self::Stack(command) => command.output_format(),
             Self::Billing(command) => command.output_format(),
             Self::Wallet(command) => command.output_format(),
@@ -211,6 +232,7 @@ fn run(command: &Command) -> CommandResult {
         Command::Git(command) => git::run(command),
         Command::Sql(command) => sql::run(command),
         Command::Meta(command) => meta::run(command),
+        Command::Board(arguments) => board::run(arguments),
         Command::Stack(command) => stack::run(command),
         Command::Billing(command) => billing::run(command),
         Command::Wallet(command) => wallet::run(command),

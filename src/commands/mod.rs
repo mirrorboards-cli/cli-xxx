@@ -2,6 +2,7 @@
 
 pub mod account;
 pub mod billing;
+pub mod board;
 pub mod card;
 pub mod company;
 pub mod completion;

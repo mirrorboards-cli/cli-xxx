@@ -40,7 +40,7 @@ pub struct CommandError {
 }
 
 /// The error codes of xxx, in English and snake_case on the line.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ErrorCode {
     /// A failure without a code of its own; the message says what failed.
@@ -64,6 +64,25 @@ pub enum ErrorCode {
     DeploymentWithdrawn,
     /// A followed deployment ended because its run failed.
     RunFailed,
+    /// `xxx board`: the server is no `http://…` or `https://…` origin.
+    InvalidServer,
+    /// `xxx board`: the server's contract has no router of the XBoard named.
+    #[serde(rename = "xboard_not_found")]
+    XBoardNotFound,
+    /// `xxx board`: the words name no operation and no group of the XBoard.
+    OperationNotFound,
+    /// `xxx board`: the words name operations of more than one transport.
+    OperationAmbiguous,
+    /// `xxx board`: a field is unknown, missing or of the wrong type.
+    InvalidParameter,
+    /// `xxx board`: the operation takes a signed request and no identity is named.
+    IdentityRequired,
+    /// `xxx board`: the operation's input is of a shape xxx does not send.
+    Unsupported,
+    /// `xxx board`: the server refused, with its own code: the `context` of its `ServerError`,
+    /// e.g. `role_too_low`, else its `error_type`. Written as the code itself.
+    #[serde(untagged)]
+    Server(String),
 }
 
 impl CommandError {
@@ -117,6 +136,15 @@ mod tests {
                 },
             })
         );
+    }
+
+    #[test]
+    fn a_code_of_a_server_is_written_as_it_came() {
+        let error = CommandError::new(ErrorCode::Server("role_too_low".to_owned()), "refused");
+
+        let object: serde_json::Value = serde_json::from_str(&error.to_json()).unwrap();
+
+        assert_eq!(object["error"]["code"], "role_too_low");
     }
 
     #[test]

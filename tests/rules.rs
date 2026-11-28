@@ -3,7 +3,7 @@
 //! ids. A new flag outside the lists below is a change of the lists, that is a decision of the
 //! owner, written into the command map first.
 
-use clap::{Arg, Command};
+use clap::{Arg, ArgAction, Command};
 
 /// The flags every command may take (NX-20).
 const SHARED_FLAGS: &[&str] = &[
@@ -129,6 +129,9 @@ const NAMED_FLAG_EXCEPTIONS: &[(&str, &str)] = &[
     ("xxx vault create", "no-local-guard"),
     ("xxx vault create", "backup"),
     ("xxx vault create", "backup-recovery-code"),
+    // After a group or an operation, the help of what the server's contract has there; a flag of
+    // its own, because clap's help knows only the commands of xxx.
+    ("xxx board", "help"),
 ];
 
 /// The formats of `-o` (NX-9); `name` only in a list.
@@ -173,8 +176,17 @@ fn is_leaf(command: &Command) -> bool {
     command.get_subcommands().next().is_none()
 }
 
+/// The flags a command declares. clap's own help (`-h`), which a command declares itself when it
+/// has a `--help` of its own, is no flag of the lists.
 fn flags(command: &Command) -> impl Iterator<Item = &Arg> {
-    command.get_arguments().filter(|arg| !arg.is_positional())
+    command.get_arguments().filter(|arg| {
+        let is_clap_help = matches!(
+            arg.get_action(),
+            ArgAction::Help | ArgAction::HelpShort | ArgAction::HelpLong
+        );
+
+        !arg.is_positional() && !is_clap_help
+    })
 }
 
 fn is_kebab_case(name: &str) -> bool {
