@@ -10,12 +10,12 @@ rev = "6b52380a5913615c8c45e0ed4bb7744f5e95201b"
 [[repositories]]
 git = "git@github.com:mirrorboards-dev/dev-cli-xstacks.git"
 path = "mirrorboards-core/mirrorboards-dev/dev-cli-xstacks"
-rev = "096db50bff3bcc3aeaa3a694009e89df1f9036c6"
+rev = "9c6ce5334d2b4fa282201d1c59ee2521d28cd8f9"
 
 [[repositories]]
 git = "git@github.com:mirrorboards-dev/xstacks-xxx-cli.git"
 path = "mirrorboards-core/mirrorboards-dev/xstacks-xxx-cli"
-rev = "4f3c69c6d46c9ac322e3480551515fe2db12068b"
+rev = "fbf7b4365045121d964c3e97030fa38b27886a85"
 
 [[repositories]]
 git = "git@github.com:mirrorboards-mirrornet/mirrornet-query-korea-api.git"
@@ -35,7 +35,7 @@ rev = "0763bca7ed9dbe63442ae2728e8d59e7143f578e"
 [[repositories]]
 git = "git@github.com:mirrorboards-mirrornet/mirrornet-xxx-cli.git"
 path = "mirrorboards-core/mirrorboards-mirrornet/mirrornet-xxx-cli"
-rev = "418856ed9cba78e2dbaabee873ae1855b5546c76"
+rev = "afbaaf94099241cde91f1c87c345dcf40159d9a9"
 
 [[repositories]]
 git = "git@github.com:open-graphene/open-graphene.git"
@@ -50,7 +50,7 @@ rev = "535a5ebf2757bce48aceb13befc7e2352486477a"
 [[repositories]]
 git = "git@github.com:mirrorboards-xbilling/xbilling-xxx-cli.git"
 path = "mirrorboards-core/mirrorboards-xbilling/xbilling-xxx-cli"
-rev = "f3eb43133e8321a5fa45fc10de2ddd5cb4ddc9ef"
+rev = "3877b0e4785edae56ec9cafc734e21bed0f01968"
 
 [[repositories]]
 git = "git@github.com:mirrorboards-xgit/xgit-cli.git"
@@ -65,7 +65,7 @@ rev = "af9506b7b14e3579a569f1033ce4c76dc19e7c63"
 [[repositories]]
 git = "git@github.com:mirrorboards-xgit/xgit-xxx-cli.git"
 path = "mirrorboards-core/mirrorboards-xgit/xgit-xxx-cli"
-rev = "5442cb7c48f19f4b29020b6a0ce6d736a58620e3"
+rev = "d45b22653ddb5e6a9fea18b639d3a08cbb182ea0"
 
 [[repositories]]
 git = "git@github.com:mirrorboards-xkeys/xkeys-auth-rs.git"
@@ -146,7 +146,7 @@ rev = "441fac256d62cc91d6f8bd05b868e3cb31a07c5a"
 [[repositories]]
 git = "git@github.com:mirrorboards-xsql/xsql-xxx-cli.git"
 path = "mirrorboards-core/mirrorboards-xsql/xsql-xxx-cli"
-rev = "7e3cead86f4bfe7e08e3241b9f40730e76925efa"
+rev = "5e81dcf77744435bdb0f241bbf34a31e7bc82388"
 
 [[repositories]]
 git = "git@github.com:mirrorboards/mirrorboard-xxx-cli.git"
