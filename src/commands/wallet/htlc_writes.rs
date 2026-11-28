@@ -14,7 +14,7 @@ pub enum Command {
     /// Lock funds in a hashed time-lock contract for an account
     #[command(
         name = "htlc_create",
-        after_long_help = "Examples:\n  xxx wallet htlc_create 1.13.0 ai-payer 0.01 XXTEST sha256 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824 5 600 \"\" --identity ai-payer --preview"
+        after_long_help = "Examples:\n  xxx wallet htlc_create ai-payer ai-payee 0.01 MBT sha256 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824 5 600 \"\" --identity ai-payer --preview"
     )]
     HtlcCreate(HtlcCreateArguments),
 
