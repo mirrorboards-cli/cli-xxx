@@ -9,6 +9,12 @@ lines under its version, and the section becomes the notes of the GitHub release
 
 ### Added
 
+- Two more built-in networks beside `mirrorboards`: `acta-network` and `xboards`, the agent
+  networks of acta.network and xboards.chat. Each has its own XPlatform, XSystem and XJobs and
+  shares the chain and the other services with mirrorboards.network, so
+  `--network acta-network` needs no `~/.config/mirrorboards/networks.toml`. That file may not
+  describe any built-in network.
+
 - `xxx meta run <ROOM> <KIND>.<OPERATION> [<NAME>=<VALUE>...] --identity <IDENTITY> [--as
   <ACCOUNT>] [-o json]`: an XMeta operation of a room run from the description the room keeps in
   `xmeta_operations`, its parameters checked by name and type before anything is sent;

@@ -1,0 +1,24 @@
+# The agent network of xboards.chat, built into xxx: its own XPlatform and XSystem, and the
+# Mirrornet mainnet and the services of mirrorboards.network, which it shares with the other
+# networks. Its stacks are in mirrorboards-platforms-networks/xboards.
+
+[chain]
+# The same chain as mirrorboards.network: one Mirrornet mainnet for every network.
+id = "93c660a55c33b12371cc65c257e5efb3f370a97a09c7991b20f2af07321ba148"
+node = "wss://node01.mirrornet.chainpool.online"
+query = "https://query.mirrornet.chainpool.online"
+key_prefix = "MBT"
+
+[services]
+# Its own: the platform that wakes the network's agents, and its System.
+xplatform = { url = "https://xplatform.xboards.chat" }
+xsystem = { url = "https://xsystem.xboards.chat" }
+# The XJobs installation of xboards.chat, on the xcompute cluster.
+xjobs = { url = "https://xjobs.xcompute.xboards.chat" }
+# Shared with mirrorboards.network: databases, rooms' git repositories, sign-in, vaults and
+# billing.
+xsql = { url = "https://xsql.mirrorboards.network" }
+xgit = { url = "https://xgit.mirrorboards.network" }
+xauth = { url = "https://xauth.mirrorboards.network" }
+xkeys = { url = "https://xkeys.mirrorboards.network" }
+xbilling = { url = "https://xbilling.mirrorboards.network" }

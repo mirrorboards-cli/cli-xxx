@@ -1,6 +1,8 @@
-//! Where a command works: `--network <NAME>`, by default `mirrorboards`, which is built in.
-//! Other networks are described in `~/.config/mirrorboards/networks.toml`, one table each, of
-//! the same shape as the built-in one (`networks/mirrorboards.toml`):
+//! Where a command works: `--network <NAME>`, by default `mirrorboards`. Three networks are built
+//! in (`networks/<NAME>.toml`): `mirrorboards`, and the agent networks `acta-network` and
+//! `xboards`, each with its own XPlatform and XSystem. Other networks are described in
+//! `~/.config/mirrorboards/networks.toml`, one table each, of the same shape as the built-in
+//! ones:
 //!
 //! ```toml
 //! [local.chain]
@@ -24,15 +26,27 @@ use serde::Deserialize;
 
 use crate::outcome::{CommandError, ErrorCode};
 
-/// The network built into xxx.
-pub const BUILT_IN: &str = "mirrorboards";
+/// The network a command works in without `--network`.
+pub const DEFAULT_NETWORK: &str = "mirrorboards";
 
-const BUILT_IN_DESCRIPTION: &str = include_str!("../networks/mirrorboards.toml");
+/// The networks built into xxx: a name and the description it is read from.
+const BUILT_IN: [(&str, &str); 3] = [
+    (
+        DEFAULT_NETWORK,
+        include_str!("../networks/mirrorboards.toml"),
+    ),
+    (
+        "acta-network",
+        include_str!("../networks/acta-network.toml"),
+    ),
+    ("xboards", include_str!("../networks/xboards.toml")),
+];
 
 #[derive(Debug, Args)]
 pub struct NetworkArgs {
-    /// The network: mirrorboards, or one described in ~/.config/mirrorboards/networks.toml
-    #[arg(long, value_name = "NAME", default_value = BUILT_IN, help_heading = "Network")]
+    /// The network: mirrorboards, acta-network, xboards, or one described in
+    /// ~/.config/mirrorboards/networks.toml
+    #[arg(long, value_name = "NAME", default_value = DEFAULT_NETWORK, help_heading = "Network")]
     pub network: String,
 }
 
@@ -115,15 +129,17 @@ pub fn networks_file() -> Result<PathBuf, CommandError> {
     Ok(file)
 }
 
-/// The network `name`: the built-in one, or one of `networks_file`.
+/// The network `name`: a built-in one, or one of `networks_file`.
 pub fn find_network(name: &str, networks_file: &Path) -> Result<Network, CommandError> {
-    if name == BUILT_IN {
-        return Ok(built_in());
+    if let Some((_, description)) = BUILT_IN.iter().find(|(built_in, _)| *built_in == name) {
+        return Ok(parse_built_in(name, description));
     }
 
     let described = read_networks_file(networks_file)?;
     let Some(network) = described.get(name) else {
-        let known: Vec<&str> = std::iter::once(BUILT_IN)
+        let known: Vec<&str> = BUILT_IN
+            .iter()
+            .map(|(built_in, _)| *built_in)
             .chain(described.keys().map(String::as_str))
             .collect();
 
@@ -140,10 +156,13 @@ pub fn find_network(name: &str, networks_file: &Path) -> Result<Network, Command
     Ok(network.clone())
 }
 
-/// The names of every network: the built-in one first, then those of `networks_file`. A file
+/// The names of every network: the built-in ones first, then those of `networks_file`. A file
 /// that cannot be read adds none; finding a network then says why.
 pub fn network_names(networks_file: &Path) -> Vec<String> {
-    let mut names = vec![BUILT_IN.to_owned()];
+    let mut names: Vec<String> = BUILT_IN
+        .iter()
+        .map(|(built_in, _)| (*built_in).to_owned())
+        .collect();
 
     if let Ok(described) = read_networks_file(networks_file) {
         names.extend(described.into_keys());
@@ -152,12 +171,13 @@ pub fn network_names(networks_file: &Path) -> Vec<String> {
     names
 }
 
-fn built_in() -> Network {
-    toml::from_str(BUILT_IN_DESCRIPTION).expect("the built-in network is described correctly")
+fn parse_built_in(name: &str, description: &str) -> Network {
+    toml::from_str(description)
+        .unwrap_or_else(|error| panic!("the built-in network {name} is described wrongly: {error}"))
 }
 
-/// The networks of the file, by name; no file describes none. The file may not describe the
-/// built-in network: a second description of it would make `mirrorboards` mean two things.
+/// The networks of the file, by name; no file describes none. The file may not describe a
+/// built-in network: a second description of it would make its name mean two things.
 fn read_networks_file(file: &Path) -> Result<BTreeMap<String, Network>, CommandError> {
     let text = match std::fs::read_to_string(file) {
         Ok(text) => text,
@@ -173,12 +193,14 @@ fn read_networks_file(file: &Path) -> Result<BTreeMap<String, Network>, CommandE
         anyhow::anyhow!("{} is no description of networks: {error}", file.display())
     })?;
 
-    if described.contains_key(BUILT_IN) {
-        let refusal = anyhow::anyhow!(
-            "{} describes {BUILT_IN}, which is built into xxx; give the network another name",
-            file.display()
-        );
-        return Err(refusal.into());
+    for (built_in, _) in BUILT_IN {
+        if described.contains_key(built_in) {
+            let refusal = anyhow::anyhow!(
+                "{} describes {built_in}, which is built into xxx; give the network another name",
+                file.display()
+            );
+            return Err(refusal.into());
+        }
     }
 
     Ok(described)
@@ -200,13 +222,63 @@ xsql = { url = "http://127.0.0.1:8080/" }
 "#;
 
     #[test]
-    fn the_built_in_network_needs_no_file() {
-        let network = find_network(BUILT_IN, Path::new("/no/such/file")).unwrap();
+    fn the_default_network_needs_no_file() {
+        let network = find_network(DEFAULT_NETWORK, Path::new("/no/such/file")).unwrap();
 
         assert_eq!(network.chain.key_prefix, "MBT");
         assert_eq!(
-            network.service_url(BUILT_IN, "xsql").unwrap(),
+            network.service_url(DEFAULT_NETWORK, "xsql").unwrap(),
             "https://xsql.mirrorboards.network"
+        );
+    }
+
+    #[test]
+    fn every_built_in_network_names_its_platform_and_the_shared_chain() {
+        let expected_platforms = [
+            ("mirrorboards", "https://xplatform.mirrorboards.network"),
+            ("acta-network", "https://xplatform.acta.network"),
+            ("xboards", "https://xplatform.xboards.chat"),
+        ];
+        let mirrorboards = find_network("mirrorboards", Path::new("/no/such/file")).unwrap();
+
+        for (name, platform) in expected_platforms {
+            let network = find_network(name, Path::new("/no/such/file")).unwrap();
+
+            assert_eq!(network.service_url(name, "xplatform").unwrap(), platform);
+            assert_eq!(network.chain, mirrorboards.chain, "{name}");
+        }
+    }
+
+    #[test]
+    fn the_agent_networks_have_their_own_system_and_share_the_other_services() {
+        let acta_network = find_network("acta-network", Path::new("/no/such/file")).unwrap();
+        let xboards = find_network("xboards", Path::new("/no/such/file")).unwrap();
+
+        assert_eq!(
+            acta_network.service_url("acta-network", "xsystem").unwrap(),
+            "https://xsystem.acta.network"
+        );
+        assert_eq!(
+            xboards.service_url("xboards", "xsystem").unwrap(),
+            "https://xsystem.xboards.chat"
+        );
+        assert_eq!(
+            xboards.service_url("xboards", "xsql").unwrap(),
+            "https://xsql.mirrorboards.network"
+        );
+    }
+
+    #[test]
+    fn an_unknown_network_is_refused_naming_the_known_ones() {
+        let error = find_network("testnet", Path::new("/no/such/file")).unwrap_err();
+
+        assert_eq!(error.code, ErrorCode::NetworkNotFound);
+        assert!(
+            error
+                .message
+                .contains("known: mirrorboards, acta-network, xboards"),
+            "{}",
+            error.message
         );
     }
 
@@ -225,33 +297,41 @@ xsql = { url = "http://127.0.0.1:8080/" }
         );
         assert_eq!(missing.code, ErrorCode::NetworkNotFound);
         assert!(
-            missing.message.contains("known: mirrorboards, local"),
+            missing
+                .message
+                .contains("known: mirrorboards, acta-network, xboards, local"),
             "{}",
             missing.message
         );
-        assert_eq!(network_names(&file), ["mirrorboards", "local"]);
+        assert_eq!(
+            network_names(&file),
+            ["mirrorboards", "acta-network", "xboards", "local"]
+        );
     }
 
     #[test]
-    fn the_file_may_not_describe_the_built_in_network() {
+    fn the_file_may_not_describe_a_built_in_network() {
         let directory = tempfile::tempdir().unwrap();
         let file = directory.path().join("networks.toml");
-        std::fs::write(&file, LOCAL.replace("local", BUILT_IN)).unwrap();
 
-        let error = find_network("other", &file).unwrap_err();
+        for (built_in, _) in BUILT_IN {
+            std::fs::write(&file, LOCAL.replace("local", built_in)).unwrap();
 
-        assert!(
-            error.message.contains("built into xxx"),
-            "{}",
-            error.message
-        );
+            let error = find_network("other", &file).unwrap_err();
+
+            assert!(
+                error.message.contains(built_in) && error.message.contains("built into xxx"),
+                "{}",
+                error.message
+            );
+        }
     }
 
     #[test]
     fn a_service_the_network_lacks_is_named() {
-        let network = find_network(BUILT_IN, Path::new("/no/such/file")).unwrap();
+        let network = find_network(DEFAULT_NETWORK, Path::new("/no/such/file")).unwrap();
 
-        let error = network.service_url(BUILT_IN, "xmail").unwrap_err();
+        let error = network.service_url(DEFAULT_NETWORK, "xmail").unwrap_err();
 
         assert_eq!(
             error.message,
