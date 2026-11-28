@@ -105,12 +105,12 @@ rev = "96788a34de9067be866027721e94e025f32e0a02"
 [[repositories]]
 git = "git@github.com:mirrorboards-xkeys/xkeys-session.git"
 path = "mirrorboards-core/mirrorboards-xkeys/xkeys-session"
-rev = "3696ae9175d96c724ebc8b8d504c55f3c38323a8"
+rev = "8892899a754defb2a33befed3d55f7986cfedbe5"
 
 [[repositories]]
 git = "git@github.com:mirrorboards-xkeys/xkeys-xxx-cli.git"
 path = "mirrorboards-core/mirrorboards-xkeys/xkeys-xxx-cli"
-rev = "44de82478ab4dc3b6d794129c371989efbe16370"
+rev = "a9a7c01ff808e112bff04b5edce40d8698a025c2"
 
 [[repositories]]
 git = "git@github.com:mirrorboards-xmeta/xmeta-rust.git"
@@ -151,12 +151,12 @@ rev = "5e81dcf77744435bdb0f241bbf34a31e7bc82388"
 [[repositories]]
 git = "git@github.com:mirrorboards/mirrorboard-xxx-cli.git"
 path = "mirrorboards-core/mirrorboards/mirrorboard-xxx-cli"
-rev = "30c7a5c63b53ba68fa3a032b2042625278823c94"
+rev = "781cf7fbbe29339bc978ea1d696f7db70917fd5c"
 
 [[repositories]]
 git = "git@github.com:mirrorboards/mirrorboards-mirrorboard-pulumi.git"
 path = "mirrorboards-core/mirrorboards/mirrorboards-mirrorboard-pulumi"
-rev = "3e4a6c3027868f158e7fe3ae25b0616d64597fee"
+rev = "959dc41b6f81bc764223abd564693acba030a4d7"
 
 [[repositories]]
 git = "git@github.com:pulumi-labs/pulumi-rust.git"

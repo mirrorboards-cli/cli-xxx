@@ -7,6 +7,8 @@ lines under its version, and the section becomes the notes of the GitHub release
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-28
+
 ### Added
 
 - `xxx vault list [-o json|name|table]`: the vaults on this computer, their guards, where they
@@ -197,5 +199,6 @@ of the program itself.
   builds `xxx-macos-arm64` and `xxx-linux-x64`, the identity signs every archive, and the
   release is published. The vault's session must be open before the build.
 
-[Unreleased]: https://github.com/mirrorboards-cli/cli-xxx/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/mirrorboards-cli/cli-xxx/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/mirrorboards-cli/cli-xxx/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mirrorboards-cli/cli-xxx/releases/tag/v0.1.0
