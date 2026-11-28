@@ -8,8 +8,8 @@ use xgit_xxx_cli::options::RoomOptions;
 use xmeta_xxx_cli::arguments::{OperationName, parse_arguments};
 use xmeta_xxx_cli::person::{self, Done};
 use xmeta_xxx_cli::run::Ran;
-use xmeta_xxx_cli::xmeta_operations::FileOutcome;
 use xmeta_xxx_cli::xmeta_operations::xmeta_room::{Row, SqlValue};
+use xmeta_xxx_cli::xmeta_operations::{FileOutcome, Principal, Wake, WakeOutcome, Wakes};
 
 use crate::identity::{ActingIdentityArgs, find_acting_identity};
 use crate::network::{NetworkArgs, find_network, networks_file};
@@ -27,8 +27,9 @@ pub enum Command {
     /// Run an operation of a room's XMeta kind, its parameters checked against the room first
     ///
     /// A parameter is <NAME>=<VALUE>; <NAME>=@<PATH> gives a local file to a file parameter,
-    /// which goes to the room's repository before the row. A write announces its event only when
-    /// it changed a row.
+    /// which goes to the room's repository before the row. A write that would change no row
+    /// sends nothing, not even its file. A write announces its event only when it changed a row,
+    /// and says whom the platform woke, queued or refused.
     #[command(after_long_help = RUN_EXAMPLES)]
     Run(RunArguments),
 }
@@ -137,6 +138,7 @@ fn print_text(done: &Done) {
         let outcome = match file.outcome {
             FileOutcome::Committed => "committed to main",
             FileOutcome::AlreadyThere => "already in the room, not sent again",
+            FileOutcome::NotSent => "not sent, the write changes no row",
         };
         println!("{}: {outcome}", file.path);
     }
@@ -152,6 +154,80 @@ fn print_text(done: &Done) {
         (None, None) => format!("{} announces no event", done.operation),
     };
     println!("{event_line}");
+
+    if let Some(wakes) = &executed.wakes {
+        for line in wake_lines(wakes) {
+            println!("{line}");
+        }
+    }
+}
+
+/// A line per member the event reached. A refusal is no error of the command, the row is written
+/// and waits for the member's next wake, so it is said as it is, with the reason.
+fn wake_lines(wakes: &Wakes) -> Vec<String> {
+    let Wakes::Reported(reported) = wakes else {
+        return vec!["The platform did not say whom it woke".to_owned()];
+    };
+    if reported.is_empty() {
+        return vec!["The event reached no member whose wake policy takes it".to_owned()];
+    }
+
+    reported.iter().map(wake_line).collect()
+}
+
+fn wake_line(wake: &Wake) -> String {
+    let principal = principal_word(wake.principal);
+    let outcome = match wake.outcome {
+        WakeOutcome::Waking => "woken".to_owned(),
+        WakeOutcome::Queued => "queued, wakes once more after its run".to_owned(),
+        WakeOutcome::Delivered => "got the event in its awake cell".to_owned(),
+        WakeOutcome::Refused => {
+            let reason = wake.refusal.as_deref().unwrap_or("no reason given");
+            format!("refused ({reason}), not woken now; the row waits for its next wake")
+        }
+    };
+
+    format!("  {principal} {}: {outcome}", wake.name)
+}
+
+fn principal_word(principal: Principal) -> &'static str {
+    match principal {
+        Principal::Agent => "agent",
+        Principal::XBot => "xbot",
+        Principal::XAutomation => "xautomation",
+    }
+}
+
+/// The platform's words of an outcome, as JSON gives them.
+fn outcome_word(outcome: WakeOutcome) -> &'static str {
+    match outcome {
+        WakeOutcome::Waking => "waking",
+        WakeOutcome::Queued => "queued",
+        WakeOutcome::Delivered => "delivered",
+        WakeOutcome::Refused => "refused",
+    }
+}
+
+/// The wakes as JSON: a list in the platform's words, or null when nothing was announced or the
+/// announcer did not learn them.
+fn json_of_wakes(wakes: &Option<Wakes>) -> serde_json::Value {
+    let Some(Wakes::Reported(reported)) = wakes else {
+        return serde_json::Value::Null;
+    };
+
+    let entries: Vec<serde_json::Value> = reported
+        .iter()
+        .map(|wake| {
+            serde_json::json!({
+                "principal": principal_word(wake.principal),
+                "name": wake.name,
+                "outcome": outcome_word(wake.outcome),
+                "refusal": wake.refusal,
+            })
+        })
+        .collect();
+
+    serde_json::Value::Array(entries)
 }
 
 /// The rows in a frame that fits the terminal; nothing for no rows.
@@ -190,6 +266,7 @@ fn json_of(done: &Done) -> serde_json::Value {
                     let outcome = match file.outcome {
                         FileOutcome::Committed => "committed",
                         FileOutcome::AlreadyThere => "already_there",
+                        FileOutcome::NotSent => "not_sent",
                     };
 
                     serde_json::json!({
@@ -206,6 +283,7 @@ fn json_of(done: &Done) -> serde_json::Value {
                 "files": files,
                 "changed_rows": executed.changed_rows,
                 "announced": executed.announced,
+                "wakes": json_of_wakes(&executed.wakes),
             });
         }
     };
@@ -247,5 +325,60 @@ fn text_of(value: &SqlValue) -> String {
         SqlValue::Real(real) => real.to_string(),
         SqlValue::Text(text) => text.clone(),
         SqlValue::Blob(bytes) => hex::encode(bytes),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn refused_xautomation() -> Wakes {
+        Wakes::Reported(vec![
+            Wake {
+                principal: Principal::Agent,
+                name: "librarian".to_owned(),
+                outcome: WakeOutcome::Waking,
+                refusal: None,
+            },
+            Wake {
+                principal: Principal::XAutomation,
+                name: "bookshelf-conversion".to_owned(),
+                outcome: WakeOutcome::Refused,
+                refusal: Some("source_limit".to_owned()),
+            },
+        ])
+    }
+
+    #[test]
+    fn a_refused_wake_reads_as_refused_with_its_reason() {
+        let lines = wake_lines(&refused_xautomation());
+
+        assert_eq!(
+            lines,
+            [
+                "  agent librarian: woken",
+                "  xautomation bookshelf-conversion: refused (source_limit), not woken now; \
+                 the row waits for its next wake",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_json_gives_each_wake_in_the_platforms_words() {
+        let json = json_of_wakes(&Some(refused_xautomation()));
+
+        assert_eq!(
+            json[1],
+            serde_json::json!({
+                "principal": "xautomation",
+                "name": "bookshelf-conversion",
+                "outcome": "refused",
+                "refusal": "source_limit",
+            })
+        );
+        assert_eq!(
+            json_of_wakes(&Some(Wakes::NotReported)),
+            serde_json::Value::Null
+        );
     }
 }
