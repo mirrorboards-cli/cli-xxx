@@ -146,6 +146,9 @@ lines under its version, and the section becomes the notes of the GitHub release
   framed table (`vault list -o table`, `sql query`) wraps inside its cells. In a pipe and with
   `-o json` every value stays whole.
 - A locked vault and an outdated session now name `xxx vault unlock` and `xxx vault lock`.
+- The room commands (`sql`, `git`, `billing`, `card read`) name an identity as xxx does,
+  `ai-payer (accounts-ai)`, and ask for `--identity <IDENTITY> [--vault <VAULT>]`: they settle the
+  person through xxx's own copy of person_rooms (mirrornet-xxx-cli), and xx keeps cli-runtime's.
 - `--preview` reads the same in every command: "Show what would change, and change nothing"; what
   a preview of `mirrorboard deploy` shows moved to its longer help.
 

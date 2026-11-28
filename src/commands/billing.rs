@@ -5,7 +5,7 @@
 
 use anyhow::Context;
 use clap::{Args, Subcommand};
-use cli_runtime::person_rooms::{RoomName, room_id_of};
+use mirrornet_xxx_cli::person_rooms::{RoomName, room_id_of};
 use xbilling_xxx_cli::commands::{records, settlements};
 use xbilling_xxx_cli::listing::{ListArguments, Selection, default_selection};
 use xbilling_xxx_cli::period::PeriodArguments;
